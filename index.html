@@ -1357,7 +1357,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
       <div class="fdiv"></div>
       <div class="fgroup"><div class="flbl">Cierre</div><div class="msw"><button class="msb" id="avr-cierre-b" onclick="avrTD('cierre')">Todos</button><div class="msdd" id="avr-cierre-dd"><div class="mshdr"><button class="mssm" onclick="avrSA('cierre')">Todo</button><button class="mssm" onclick="avrSN2('cierre')">Ninguno</button></div></div></div></div>
       <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
+      <div class="fgroup"><div class="flbl">Reparadas desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
       <div class="fgroup"><div class="flbl">Hasta</div><input type="date" id="avr-hasta" onchange="avrRecalc()"></div>
       <div class="fdiv"></div>
       <div class="fgroup"><div class="flbl">Mes rápido</div><select id="avr-mes" onchange="avrSetMes()"><option value="">— Todos —</option></select></div>
@@ -1389,7 +1389,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
                 <div class="kcard-trend"><span id="sp-avr-avg-t" class="trend-nt">—</span><span style="color:var(--text-dim)"> vs período anterior</span></div>
               </div>
               <div class="kcard" id="avr-ck-total" style="--kc:var(--accent)">
-                <div class="kcard-top"><div class="kic" style="--kc:var(--accent)">🔧</div><div class="kinfo"><div class="klbl">Total Averías</div><div class="kval lg" id="avr-k-total">—</div><div class="ksub" id="avr-k-total-s">registros</div></div></div>
+                <div class="kcard-top"><div class="kic" style="--kc:var(--accent)">🔧</div><div class="kinfo"><div class="klbl">Averías reparadas</div><div class="kval lg" id="avr-k-total">—</div><div class="ksub" id="avr-k-total-s">registros</div></div></div>
                 <div class="kcard-spark"><svg class="spark-svg" viewBox="0 0 200 42" preserveAspectRatio="none"><path id="sp-avr-total" class="spark-path" style="stroke:var(--accent)"/></svg></div>
                 <div class="kcard-trend"><span class="trend-nt" id="sp-avr-total-t">—</span><span style="color:var(--text-dim)"> vs período anterior</span></div>
               </div>
@@ -1417,7 +1417,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
             <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Instancia de Carga <em>Dónde se detectan más averías</em></div>
             <div class="crow c2">
               <div class="cc"><div class="ctitle">Por Instancia · Totales</div><div class="ch260"><canvas id="avr-c-inst"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Evolución mensual por Instancia</div><div class="ch260"><canvas id="avr-c-inst-hist"></canvas></div></div>
+              <div class="cc"><div class="ctitle">Evolución mensual por Instancia <span style="color:var(--text-dim)">(por fecha de reparación)</span></div><div class="ch260"><canvas id="avr-c-inst-hist"></canvas></div></div>
             </div>
             <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Distribución por Grado y Problema</div>
             <div class="crow c3">
@@ -2495,6 +2495,8 @@ function avrFK(row,...c){const keys=Object.keys(row);for(const x of c){if(row[x]
 function avrGV(row,...c){const k=avrFK(row,...c);if(!k)return'';const v=row[k];return(v===null||v===undefined)?'':String(v).trim();}
 function avrPD(s){if(!s)return null;const p=s.trim().split('/');if(p.length!==3)return null;const d=new Date(+p[2],+p[1]-1,+p[0]);return isNaN(d.getTime())?null:d;}
 function avrGD(row){const c=avrPD(avrGV(row,'Fecha de Carga','Fecha Carga')),u=avrPD(avrGV(row,'Fecha Ultimo Estado'));if(!c||!u)return 0;const d=Math.round((u-c)/86400000);return d>=0?d:0;}
+// Fecha de reparación: define el período en Análisis (mismo criterio que el Resumen). La demora sigue siendo carga > reparación.
+function avrFR(row){return avrPD(avrGV(row,'Fecha Ultimo Estado'));}
 function avrPC(n,t){return t?((n/t)*100).toFixed(1)+'%':'0%';}
 function avrPN(n,t){return t?(n/t)*100:0;}
 function avrSN(name){if(!name)return'—';const p=name.trim().split(' ');return p.length<=2?name:p[0]+' '+p[p.length-1];}
@@ -2515,7 +2517,7 @@ function avrInit(){
   avrBMS('marca',g('Marca'));avrBMS('inst',g('Instancia de Carga','Instancia'));
   avrBMS('resp',g('Responsable Carga','Responsable'));avrBMS('tipo',g('Tipo de Problema','Tipo Problema'));
   avrBMS('cierre',g('Tipo de Cierre','Tipo Cierre'));
-  const ms={};avrRaw.forEach(r=>{const f=avrPD(avrGV(r,'Fecha de Carga','Fecha Carga'));if(!f)return;const k=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}`;ms[k]=f.toLocaleString('es-AR',{month:'short',year:'numeric'}).replace(/^\w/,c=>c.toUpperCase());});
+  const ms={};avrRaw.forEach(r=>{const f=avrFR(r);if(!f)return;const k=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}`;ms[k]=f.toLocaleString('es-AR',{month:'short',year:'numeric'}).replace(/^\w/,c=>c.toUpperCase());});
   const sel=document.getElementById('avr-mes');sel.innerHTML='<option value="">— Todos —</option>';Object.entries(ms).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,v])=>{sel.innerHTML+=`<option value="${k}">${v}</option>`;});
   Object.keys(AVRF).forEach(k=>{AVRF[k].clear();AVRF[k].add('__all__');});avrUBA();
   document.getElementById('avr-fbar').style.display='flex';
@@ -2554,7 +2556,7 @@ function avrFD(exChart=false){
     if(!AVRF.resp.has('__all__')&&AVRF.resp.size>0&&!AVRF.resp.has(re))return false;
     if(!AVRF.tipo.has('__all__')&&AVRF.tipo.size>0&&!AVRF.tipo.has(tp))return false;
     if(!AVRF.cierre.has('__all__')&&AVRF.cierre.size>0&&!AVRF.cierre.has(c))return false;
-    if(ds||hs){const f=avrPD(avrGV(r,'Fecha de Carga','Fecha Carga'));if(!f)return false;if(ds&&f<ds)return false;if(hs&&f>hs)return false;}
+    if(ds||hs){const f=avrFR(r);if(!f)return false;if(ds&&f<ds)return false;if(hs&&f>hs)return false;}
     if(!exChart&&avrChartFilter.key&&avrChartFilter.val){
       const ck=avrChartFilter.key,cv=avrChartFilter.val;
       if(ck==='marca'&&m!==cv)return false;
@@ -2589,7 +2591,7 @@ function avrRecalc(){
   const mMap={};data.forEach(r=>{const m=avrGV(r,'Marca'),d=avrGD(r);if(m){if(!mMap[m])mMap[m]=[];mMap[m].push(d);}});
   const mK=Object.keys(mMap).sort(),mA=mK.map(m=>{const a=mMap[m];return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;});
   // Daily data for sparklines
-  const dlyMap={};data.forEach(r=>{const f=avrPD(avrGV(r,'Fecha de Carga','Fecha Carga'));if(!f)return;const k=avrTD2(f);if(!dlyMap[k])dlyMap[k]={n:0,dems:[]};dlyMap[k].n++;dlyMap[k].dems.push(avrGD(r));});
+  const dlyMap={};data.forEach(r=>{const f=avrFR(r);if(!f)return;const k=avrTD2(f);if(!dlyMap[k])dlyMap[k]={n:0,dems:[]};dlyMap[k].n++;dlyMap[k].dems.push(avrGD(r));});
   const dly=Object.entries(dlyMap).sort((a,b)=>a[0].localeCompare(b[0]));
   const dlyTot=dly.map(([,d])=>d.n),dlyAvg=dly.map(([,d])=>d.dems.length?d.dems.reduce((a,b)=>a+b,0)/d.dems.length:0);
   const dlySob=dly.map(([,d])=>d.dems.length?d.dems.filter(v=>v>u).length/d.dems.length*100:0),dlyMx=dly.map(([,d])=>d.dems.length?Math.max(...d.dems):0);
@@ -2607,7 +2609,7 @@ function avrRecalc(){
       if(!AVRF.resp.has('__all__')&&AVRF.resp.size>0&&!AVRF.resp.has(re2))return false;
       if(!AVRF.tipo.has('__all__')&&AVRF.tipo.size>0&&!AVRF.tipo.has(tp2))return false;
       if(!AVRF.cierre.has('__all__')&&AVRF.cierre.size>0&&!AVRF.cierre.has(c2))return false;
-      const f2=avrPD(avrGV(r,'Fecha de Carga','Fecha Carga'));if(!f2)return false;
+      const f2=avrFR(r);if(!f2)return false;
       return f2>=prevStart&&f2<=new Date(prevEnd.getFullYear(),prevEnd.getMonth(),prevEnd.getDate(),23,59,59);
     });
     if(prevData.length){avrPrevTot=prevData.length;const pd2=prevData.map(r=>avrGD(r)).filter(v=>v>=0);const ps2=pd2.filter(v=>v>u).length;avrPrevPs=pd2.length?(ps2/pd2.length)*100:0;avrPrevAvg=pd2.length?pd2.reduce((a,b)=>a+b,0)/pd2.length:0;avrPrevMx=pd2.length?Math.max(...pd2):0;}
@@ -2617,7 +2619,7 @@ function avrRecalc(){
   const dv=document.getElementById('avr-desde').value,hv=document.getElementById('avr-hasta').value;
   if(dv&&hv)ST('sb-periodo',dv.split('-').reverse().join('/')+' - '+hv.split('-').reverse().join('/'));else ST('sb-periodo','Todos');
   const mSel=AVRF.marca.has('__all__')?'Todas':AVRF.marca.size+' sel.';ST('sb-marca',mSel);
-  ST('avr-k-total',tot);ST('avr-k-total-s',tot+' registros en el período');
+  ST('avr-k-total',tot);ST('avr-k-total-s','reparadas en el período');
   ST('avr-k-avg',avg.toFixed(1));ST('avr-k-max',mx);
   ST('avr-k-sobre',ps.toFixed(1)+'%');ST('avr-k-sobre-s',sob+' unidades superaron '+u+' días');
   const bs=document.getElementById('avr-b-sobre');bs.textContent=ps>40?'⚠ Alto':ps>20?'⚡ Medio':'✓ Bajo';bs.className='kbadge '+(ps>40?'bred':ps>20?'born':'bgrn');
@@ -2668,7 +2670,7 @@ function avrRecalc(){
   // ── Histórico mensual por instancia ──
   const histI={};
   chartData.forEach(r=>{
-    const f=avrPD(avrGV(r,'Fecha de Carga','Fecha Carga'));
+    const f=avrFR(r);
     const inst=avrGV(r,'Instancia de Carga','Instancia');
     if(!f||!inst)return;
     const k=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}`;
