@@ -1076,6 +1076,10 @@ tr.ag-u{cursor:pointer}tr.ag-u:focus-visible{outline:2px solid var(--accent);out
 .ag-nchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ag-tnew{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;vertical-align:1px;margin-left:4px}
 .dark .ag-tnew{color:#060a2c}
+.ag-nh>div{flex:1 1 220px;min-width:0}
+.ag-cchip{max-width:100%}
+.ag-paso{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ag-paso .ag-s{margin-left:auto}
 tr.ag-unew td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
 tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2))}
 </style>
@@ -6812,7 +6816,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   const COM = ['Patentado', 'Facturado', 'Reservado', 'Sin operación'];
   const COMCL = { 'Patentado': 'ag-r', 'Facturado': 'ag-a', 'Reservado': 'ag-v', 'Sin operación': 'ag-n' };
   const COMDOT = { 'Patentado': 'ag-dr', 'Facturado': 'ag-da', 'Reservado': 'ag-dv', 'Sin operación': 'ag-dn' };
-  const MAPA = { marca: 'marca', interno: 'interno', chasis: 'chasis', modelo: 'modelo', color: 'color', fechadecarga: 'fcarga', descdelproblema: 'desc', gradodecomplejidad: 'grado', zonadelvehiculo: 'zona', observaciones: 'obs', ultimoestado: 'est', ultimaubicacion: 'ubic', dique: 'dique', fila: 'fila', columna: 'col', fecharecepcion: 'frecep', demoraendias: 'demora', fechafactura: 'ffact', vendedor: 'vend', reservado: 'reserv', dominio: 'dominio' };
+  const MAPA = { marca: 'marca', interno: 'interno', chasis: 'chasis', modelo: 'modelo', color: 'color', fechadecarga: 'fcarga', descdelproblema: 'desc', gradodecomplejidad: 'grado', zonadelvehiculo: 'zona', observaciones: 'obs', ultimoestado: 'est', ultimaubicacion: 'ubic', dique: 'dique', fila: 'fila', columna: 'col', fecharecepcion: 'frecep', demoraendias: 'demora', fechafactura: 'ffact', vendedor: 'vend', reservado: 'reserv', dominio: 'dominio', fechadedominio: 'fdom' };
   const norm = h => String(h || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
@@ -6821,10 +6825,12 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   const modeloTxt = s => String(s || '').replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
   const HOY = new Date(); HOY.setHours(0, 0, 0, 0);
 
-  let AVA = null;               // { at, rows:[{marca,interno,...}] } — reporte de averías activas
+  const comDe = (dominio, ffact, reserv) => dominio ? 'Patentado' : ffact ? 'Facturado' : reserv ? 'Reservado' : 'Sin operación';
+
+  let AVA = null;               // { at, rows:[{marca,interno,...}], prev, cambios:{chasis:[{de,a,f,at}]} } — reporte de averías activas
   let G = {};                   // registros de gestión por chasis
   let units = [];
-  let filtro = { kpi: '', q: '', marca: '', ubics: [], est: '', ali: '', res: false, edad: '', tipo: '', nuevas: false };
+  let filtro = { kpi: '', q: '', marca: '', ubics: [], est: '', ali: '', res: false, edad: '', tipo: '', nuevas: false, cambio: false };
   let nuevasInfo = { modo: 'carga', ref: 0, salieron: null };
   let abierta = null, opener = null, compartido = null, aliLen = -1;
 
@@ -6835,11 +6841,17 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const r = await fetch(GS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     return r.json();
   }
+  // Se queda con el reporte más reciente entre el compartido y el de este navegador, sin perder los cambios de estado ya registrados
+  function tomarSnap(r) {
+    const sn = r.snapshot && r.snapshot.ava;
+    if (!sn || !sn.rows || (AVA && sn.at <= AVA.at)) return;
+    if (!sn.cambios && AVA && AVA.cambios) sn.cambios = AVA.cambios;
+    AVA = sn; lsSet('ava_data', AVA);
+  }
   async function cargarRemoto() {
     try {
       const r = await fetch(GS_URL + '?t=' + Date.now()).then(x => x.json());
-      const sn = r.snapshot && r.snapshot.ava;
-      if (sn && sn.rows && (!AVA || sn.at > AVA.at)) { AVA = sn; lsSet('ava_data', AVA); }
+      tomarSnap(r);
       const e = r.estados || {};
       Object.keys(e).forEach(k => { if (k.indexOf('avr:') === 0) { const ch = k.slice(4), v = e[k]; if (!G[ch] || (v.at || 0) > (G[ch].at || 0)) G[ch] = v; } });
       lsSet('avrGestion', G);
@@ -6858,10 +6870,14 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const ix = {};
     head.forEach((h, i) => { const k = MAPA[norm(h)]; if (k && !(k in ix)) ix[k] = i; });
     const data = rows.map(r => { const o = {}; for (const k in ix) o[k] = (r[ix[k]] || '').trim(); return o; }).filter(o => o.chasis);
+    // Antes de comparar se trae el último reporte compartido: pudo cargarlo otra persona con esta pestaña abierta.
+    try { tomarSnap(await fetch(GS_URL + '?t=' + Date.now(), { signal: AbortSignal.timeout(12000) }).then(x => x.json())); } catch (e) { }
     // Se guarda qué chasis traía el reporte anterior (por ejemplo el de la mañana), para contar cuántas salieron.
     const ahora = Date.now(), old = AVA;
     const prev = old && old.rows && old.rows.length ? { at: old.at, chasis: [...new Set(old.rows.map(r => r.chasis))] } : null;
-    AVA = { at: ahora, rows: data, prev };
+    // Si a uno de los dos reportes le falta alguna columna del estado comercial no se comparan (todo parecería "Sin operación").
+    const completo = rows => !!rows && rows.length > 0 && ['dominio', 'ffact', 'reserv'].every(k => k in rows[0]);
+    AVA = { at: ahora, rows: data, prev, cambios: completo(data) && completo(old && old.rows) ? registrarCambios(old, data, ahora) : (old && old.cambios) || {} };
     lsSet('ava_data', AVA);
     armar(); poblar(); render();
     try {
@@ -6871,6 +6887,42 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     render();
     return data.length;
   };
+
+  // ── cambios de estado comercial ──
+  // Compara el estado de cada chasis con el del reporte anterior. Facturado y Patentado usan la fecha que trae el reporte (f);
+  // Reservado, Sin operación y los retrocesos no tienen fecha propia: queda el momento en que se detectaron (at).
+  function registrarCambios(old, data, ahora) {
+    const est = rows => { const m = new Map(); rows.forEach(r => { if (r.chasis && !m.has(r.chasis)) m.set(r.chasis, { com: comDe((r.dominio || '').trim(), pd(r.ffact), r.reserv === 'SI'), r }); }); return m; };
+    const antes = est((old && old.rows) || []), act = est(data), out = {}, limite = ahora - 60 * 864e5;
+    // Los chasis que ya no están en el reporte se conservan 60 días, por si vuelven con otra avería
+    Object.entries((old && old.cambios) || {}).forEach(([ch, l]) => { if (l.length && (act.has(ch) || l[l.length - 1].at > limite)) out[ch] = l.slice(); });
+    act.forEach((n, ch) => {
+      const p = antes.get(ch); if (!p || p.com === n.com) return;
+      const l = out[ch] = out[ch] || [], ff = pd(n.r.ffact), fdm = pd(n.r.fdom), avanza = COM.indexOf(n.com) < COM.indexOf(p.com);
+      if (n.com === 'Patentado' && p.com !== 'Facturado' && ff && fdm && ff <= fdm) {
+        // Entre los dos reportes se facturó y se patentó: son dos pasos, cada uno con su fecha
+        l.push({ de: p.com, a: 'Facturado', f: n.r.ffact, at: ahora }, { de: 'Facturado', a: 'Patentado', f: n.r.fdom, at: ahora });
+      } else l.push({ de: p.com, a: n.com, f: !avanza ? '' : n.com === 'Patentado' ? n.r.fdom || '' : n.com === 'Facturado' ? n.r.ffact || '' : '', at: ahora });
+    });
+    return out;
+  }
+  // Historia de una unidad, de lo más viejo a lo más nuevo: lo registrado más lo que se deduce de las fechas de factura y dominio.
+  // "de" vacío = no se sabe en qué estado estaba antes.
+  function historia(u) {
+    const rec = ((AVA && AVA.cambios && AVA.cambios[u.chasis]) || []).map(c => ({ de: c.de, a: c.a, f: pd(c.f), at: c.at }));
+    const der = [];
+    if (u.ffact && !(u.dominio && u.fdom && u.ffact > u.fdom)) der.push({ de: '', a: 'Facturado', f: u.ffact });
+    if (u.dominio && u.fdom) der.push({ de: der.length ? 'Facturado' : '', a: 'Patentado', f: u.fdom });
+    if (!rec.length) return der;
+    const ult = rec[rec.length - 1].a;
+    if (ult !== u.com) {
+      // Cambió mientras no figuraba en los reportes: lo deducido va después de lo registrado
+      const post = der.slice(der.findIndex(d => d.a === ult) + 1);
+      if (post.length) post[0].de = ult;
+      return rec.concat(post);
+    }
+    return der.slice(0, der.findIndex(d => d.a === rec[0].de) + 1).concat(rec);
+  }
 
   // ── armado de unidades ──
   function aliMap() {
@@ -6898,7 +6950,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       if (!u) {
         u = { chasis: r.chasis, interno: r.interno, dominio: (r.dominio || '').trim(), marca: r.marca, modelo: modeloTxt(r.modelo), color: (r.color || '').trim(),
           ubic: (r.ubic || '').replace(/!+/g, '').replace(/\s+/g, ' ').trim(), dique: (r.dique || '').trim(), fila: (r.fila || '').trim(), col: (r.col || '').trim(),
-          reserv: r.reserv === 'SI', ffact: pd(r.ffact), farribo: pd(r.frecep), vend: (r.vend || '').trim(), av: [] };
+          reserv: r.reserv === 'SI', ffact: pd(r.ffact), fdom: pd(r.fdom), farribo: pd(r.frecep), vend: (r.vend || '').trim(), av: [] };
         m.set(r.chasis, u);
       }
       u.av.push({ desc: r.desc, grado: (r.grado || '').trim(), zona: (r.zona || '').trim(), obs: (r.obs || '').trim(), fcarga: pd(r.fcarga), est: r.est, demora: +r.demora || 0 });
@@ -6911,13 +6963,18 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       u.demora = Math.max.apply(null, u.av.map(a => a.demora)); u.falis = al[(u.interno || '').trim()] || null; u.fubic = ub[(u.interno || '').trim()] || null;
       u.nueva = u.av.some(a => a.fcarga && a.fcarga >= desde);
       calc(u);
+      u.hist = historia(u);
+      const c = u.hist[u.hist.length - 1];
+      u.cam = c && c.a === u.com ? c : null; // cómo llegó a su estado actual
+      // Cambio reciente: detectado ayer u hoy (si no se detectó comparando, vale la fecha del reporte)
+      u.camRec = !!(u.cam && u.cam.de && (u.cam.at || u.cam.f.getTime()) >= desde.getTime());
     });
     const actuales = new Set(units.map(u => u.chasis));
     nuevasInfo = { ref: desde.getTime(), prevAt: prevSet ? AVA.prev.at : 0, salieron: prevSet ? AVA.prev.chasis.filter(c => !actuales.has(c)).length : null };
     aliLen = señal();
   }
   function calc(u) {
-    u.com = u.dominio ? 'Patentado' : u.ffact ? 'Facturado' : u.reserv ? 'Reservado' : 'Sin operación';
+    u.com = comDe(u.dominio, u.ffact, u.reserv);
     u.rank = COM.indexOf(u.com);
     const g = G[u.chasis] || {}; u.g = g; u.gest = g.estado || 'Sin gestionar';
     const fc = g.fcomp ? new Date(g.fcomp + 'T00:00:00') : null; u.fc = fc;
@@ -6937,6 +6994,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       <span class="ag-upd" id="ag-upd"></span>
       <label class="ag-nm">Tu nombre <input type="text" id="ag-quien" placeholder="Quién registra" autocomplete="off"></label></div>
     <div class="cc ag-new" id="ag-nuevas"></div>
+    <div class="cc ag-new" id="ag-cambios"></div>
     <div class="ag-kpis" id="ag-kpis"></div>
     <div class="ag-viz" id="ag-viz"></div>
     <div class="ag-bar">
@@ -7008,6 +7066,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       if (skip !== 'edad' && filtro.edad !== '' && (u.demora < BINS[+filtro.edad][1] || u.demora > BINS[+filtro.edad][2])) return false;
       if (skip !== 'tipo' && filtro.tipo && !u.av.some(a => a.desc === filtro.tipo)) return false;
       if (filtro.nuevas && !u.nueva) return false;
+      if (filtro.cambio && !u.camRec) return false;
       if (filtro.est && u.gest !== filtro.est) return false;
       if (filtro.ali === 'si' && !u.falis) return false;
       if (filtro.ali === 'no' && u.falis) return false;
@@ -7025,7 +7084,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     });
   }
   function visibles() { return conK().sort((a, b) => a.rank - b.rank || b.demora - a.demora); }
-  function filtrado() { return !!(filtro.q || filtro.marca || filtro.ubics.length || filtro.est || filtro.ali || filtro.edad !== '' || filtro.tipo || filtro.nuevas); }
+  function filtrado() { return !!(filtro.q || filtro.marca || filtro.ubics.length || filtro.est || filtro.ali || filtro.edad !== '' || filtro.tipo || filtro.nuevas || filtro.cambio); }
   // Franja de unidades nuevas: cuántas entraron desde el reporte del día anterior, con acceso directo a cada una
   function pintarNuevas() {
     const w = $('ag-nuevas'); if (!w) return;
@@ -7039,6 +7098,24 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     w.innerHTML = `<div class="ag-nh"><span class="ag-nn">${nv.length}</span><div><div class="ag-nt">${nv.length === 1 ? 'Unidad nueva' : 'Unidades nuevas'} con avería</div><div class="ag-s">${ref}${sal}</div></div>
       ${nv.length ? `<button type="button" class="hdr-btn${filtro.nuevas ? ' ag-pri' : ''}" id="ag-solonuevas" aria-pressed="${filtro.nuevas}">${filtro.nuevas ? 'Ver todas' : 'Ver solo las nuevas'}</button>` : ''}</div>
       ${nv.length ? `<div class="ag-nl">${chips}</div>` : ''}`;
+  }
+  // Franja de cambios de estado detectados ayer u hoy
+  const pasoTxt = c => c.de ? c.de + ' → ' + c.a : c.a;
+  const camFecha = c => c.f ? fd(c.f) : 'visto el ' + fd(new Date(c.at));
+  function pintarCambios() {
+    const w = $('ag-cambios'); if (!w) return;
+    const cb = units.filter(u => u.camRec && (filtro.res || u.gest !== 'Resuelta')).sort((a, b) => a.rank - b.rank || b.demora - a.demora);
+    const n = {}; cb.forEach(u => { const k = pasoTxt(u.cam); n[k] = (n[k] || 0) + 1; });
+    const det = Object.keys(n).sort((a, b) => n[b] - n[a]).map(k => n[k] + ' ' + k).join(' · ');
+    const MAX = 14;
+    const chips = cb.slice(0, MAX).map(u => `<button type="button" class="ag-nchip ag-cchip" data-ch="${esc(u.chasis)}" title="${esc(u.modelo)} · ${esc(camFecha(u.cam))}"><b>${esc(u.interno)}</b> ${esc(u.cam.de)} → <span class="ag-dot ${COMDOT[u.com]}"></span>${esc(u.com)}</button>`).join('') + (cb.length > MAX ? `<span class="ag-s">y ${cb.length - MAX} más</span>` : '');
+    w.innerHTML = `<div class="ag-nh"><span class="ag-nn">${cb.length}</span><div><div class="ag-nt">${cb.length === 1 ? 'Unidad cambió de estado' : 'Unidades cambiaron de estado'}</div><div class="ag-s">Detectado ayer u hoy${det ? ': ' + esc(det) : ''}</div></div>
+      ${cb.length || filtro.cambio ? `<button type="button" class="hdr-btn${filtro.cambio ? ' ag-pri' : ''}" id="ag-solocambios" aria-pressed="${filtro.cambio}">${filtro.cambio ? 'Ver todas' : 'Ver solo las que cambiaron'}</button>` : ''}</div>
+      ${cb.length ? `<div class="ag-nl">${chips}</div>` : ''}`;
+  }
+  function estado(u) {
+    const c = u.cam;
+    return `<span class="ag-t ${COMCL[u.com]}">${u.com}</span>${u.camRec ? ' <span class="ag-tnew">Cambió</span>' : ''}${c ? `<div class="ag-s">${c.de ? 'Antes: ' + esc(c.de) + '<br>' : 'Desde el '}${camFecha(c)}</div>` : ''}`;
   }
   // Paneles visuales: cada uno cuenta con los demás filtros, y tocar una barra o un dique filtra la tabla
   function pintarViz() {
@@ -7091,6 +7168,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     $('ag-kpis').style.display = hay ? '' : 'none';
     $('ag-viz').style.display = hay ? '' : 'none';
     $('ag-nuevas').style.display = hay ? '' : 'none';
+    $('ag-cambios').style.display = hay ? '' : 'none';
     document.querySelector('#ag-app .ag-bar').style.display = hay ? '' : 'none';
     const emp = $('ag-emp');
     if (!hay) {
@@ -7112,12 +7190,13 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     pintarUbic();
     pintarViz();
     pintarNuevas();
+    pintarCambios();
     $('ag-cnt').textContent = v.length + ' de ' + units.filter(u => filtro.res || u.gest !== 'Resuelta').length + ' unidades';
     emp.hidden = v.length > 0;
     emp.innerHTML = '<b>No hay unidades con esos filtros</b>Probá quitar algún filtro o tocá Limpiar.';
     $('ag-tb').innerHTML = v.map(u => `<tr class="ag-u${u.nueva ? ' ag-unew' : ''}" tabindex="0" data-ch="${esc(u.chasis)}" aria-label="Abrir interno ${esc(u.interno)}${u.nueva ? ', nueva' : ''}">
       <td><b>${esc(u.interno)}</b>${u.nueva ? ' <span class="ag-tnew">Nueva</span>' : ''}<div>${esc(u.modelo)}</div><div class="ag-s">${esc(u.color)}${u.dominio ? ' · ' + esc(u.dominio) : ''}</div></td>
-      <td><span class="ag-t ${COMCL[u.com]}">${u.com}</span></td>
+      <td>${estado(u)}</td>
       <td><b>${u.av.length}</b> ${u.av.length > 1 ? 'averías' : 'avería'}<div class="ag-s">${esc(u.av.slice(0, 3).map(a => a.desc).join(' · '))}${u.av.length > 3 ? ' …' : ''}</div></td>
       <td>${ubic(u)}</td>
       <td>${cambio(u)}</td>
@@ -7150,6 +7229,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     if (filtro.edad !== '') p.push('Antigüedad: ' + BINS[+filtro.edad][0]);
     if (filtro.tipo) p.push('Avería: ' + filtro.tipo);
     if (filtro.nuevas) p.push('Solo nuevas');
+    if (filtro.cambio) p.push('Solo con cambio de estado ayer u hoy');
     if (filtro.q) p.push('Búsqueda: "' + filtro.q + '"');
     if (filtro.res) p.push('Incluye resueltas');
     return p.length ? p.join(' · ') : 'Sin filtros (todas las unidades con avería)';
@@ -7158,12 +7238,12 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   function exportarExcel() {
     if (typeof XLSX === 'undefined') { toast('No se pudo cargar el generador de Excel. Revisá la conexión y recargá.'); return; }
     const v = visibles(); if (!v.length) { toast('No hay unidades para exportar con estos filtros.'); return; }
-    const head = ['Interno', 'Modelo', 'Color', 'Dominio', 'Chasis', 'Marca', 'Estado', 'Ubicación', 'Último cambio de ubicación', 'Fecha de arribo', 'Fecha de alistaje', 'Cant. averías', 'Averías', 'Antigüedad (días)', 'Gestión', 'Motivo', 'Responsable', 'Fecha comprometida', 'Nueva'];
+    const head = ['Interno', 'Modelo', 'Color', 'Dominio', 'Chasis', 'Marca', 'Estado', 'Ubicación', 'Último cambio de ubicación', 'Fecha de arribo', 'Fecha de alistaje', 'Cant. averías', 'Averías', 'Antigüedad (días)', 'Gestión', 'Motivo', 'Responsable', 'Fecha comprometida', 'Nueva', 'Estado anterior', 'Fecha del cambio de estado'];
     const rows = v.map(u => [u.interno, u.modelo, u.color, u.dominio, u.chasis, u.marca, u.com, ubicTxt(u), u.fubic ? fd(u.fubic) : '', u.farribo ? fd(u.farribo) : '', u.falis ? fd(u.falis) : 'Sin alistar', u.av.length,
-      u.av.map(a => a.desc + (a.zona ? ' (' + a.zona + ')' : '')).join(' / '), u.demora, u.gest, u.g.motivo || '', u.g.resp || '', u.fc ? fd(u.fc) : '', u.nueva ? 'Sí' : '']);
+      u.av.map(a => a.desc + (a.zona ? ' (' + a.zona + ')' : '')).join(' / '), u.demora, u.gest, u.g.motivo || '', u.g.resp || '', u.fc ? fd(u.fc) : '', u.nueva ? 'Sí' : '', u.cam ? u.cam.de : '', u.cam ? camFecha(u.cam) : '']);
     const ws = XLSX.utils.aoa_to_sheet([head].concat(rows));
-    ws['!cols'] = [8, 22, 18, 10, 20, 12, 13, 34, 12, 12, 12, 8, 60, 10, 18, 18, 18, 12, 7].map(w => ({ wch: w }));
-    ws['!autofilter'] = { ref: 'A1:S' + (rows.length + 1) };
+    ws['!cols'] = [8, 22, 18, 10, 20, 12, 13, 34, 12, 12, 12, 8, 60, 10, 18, 18, 18, 12, 7, 15, 18].map(w => ({ wch: w }));
+    ws['!autofilter'] = { ref: 'A1:U' + (rows.length + 1) };
     const info = XLSX.utils.aoa_to_sheet([['Averías activas del predio'], ['Generado', new Date().toLocaleString('es-AR')], ['Filtros', filtrosTxt()], ['Unidades', v.length], ['Averías', v.reduce((s, u) => s + u.av.length, 0)]]);
     info['!cols'] = [{ wch: 12 }, { wch: 90 }];
     const wb = XLSX.utils.book_new();
@@ -7189,7 +7269,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     doc.text(v.length + (v.length === 1 ? ' unidad' : ' unidades') + ' · ' + v.reduce((s, u) => s + u.av.length, 0) + ' averías', m, 32);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MID);
     doc.text(doc.splitTextToSize('Filtros: ' + filtrosTxt(), W - m * 2), m, 37);
-    const body = v.map(u => [u.interno + (u.nueva ? '\nNUEVA' : ''), u.modelo + '\n' + u.color, u.com, ubicTxt(u), u.av.map(a => '• ' + a.desc + (a.zona ? ' (' + a.zona + ')' : '')).join('\n'), u.demora + ' d', u.farribo ? fd(u.farribo) : '—', u.falis ? fd(u.falis) : 'Sin alistar', u.gest + (u.g.resp ? '\n' + u.g.resp : '') + (u.fc ? '\nhasta ' + fd(u.fc) : '')]);
+    const body = v.map(u => [u.interno + (u.nueva ? '\nNUEVA' : ''), u.modelo + '\n' + u.color, u.com + (u.cam ? (u.cam.de ? '\nAntes: ' + u.cam.de : '') + '\n' + camFecha(u.cam) : ''), ubicTxt(u), u.av.map(a => '• ' + a.desc + (a.zona ? ' (' + a.zona + ')' : '')).join('\n'), u.demora + ' d', u.farribo ? fd(u.farribo) : '—', u.falis ? fd(u.falis) : 'Sin alistar', u.gest + (u.g.resp ? '\n' + u.g.resp : '') + (u.fc ? '\nhasta ' + fd(u.fc) : '')]);
     doc.autoTable({
       startY: 42, margin: { left: m, right: m, bottom: 14 },
       head: [['Interno', 'Modelo', 'Estado', 'Ubicación', 'Averías', 'Antig.', 'Arribo', 'Alistaje', 'Gestión']], body,
@@ -7197,7 +7277,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       styles: { font: 'helvetica', fontSize: 7.6, cellPadding: 1.8, textColor: INK, lineColor: BORDER, lineWidth: 0.15, valign: 'top' },
       headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.8 },
       alternateRowStyles: { fillColor: [248, 249, 255] },
-      columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold' }, 1: { cellWidth: 34 }, 2: { cellWidth: 20 }, 3: { cellWidth: 46 }, 4: { cellWidth: 'auto' }, 5: { cellWidth: 13, halign: 'right' }, 6: { cellWidth: 16 }, 7: { cellWidth: 17 }, 8: { cellWidth: 32 } },
+      columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold' }, 1: { cellWidth: 34 }, 2: { cellWidth: 27 }, 3: { cellWidth: 44 }, 4: { cellWidth: 'auto' }, 5: { cellWidth: 13, halign: 'right' }, 6: { cellWidth: 16 }, 7: { cellWidth: 17 }, 8: { cellWidth: 32 } },
       didDrawPage: () => { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MID); doc.text('Página ' + doc.internal.getNumberOfPages(), W - m, H - 6, { align: 'right' }); }
     });
     doc.save('Averias_activas_' + hoyArch() + '.pdf');
@@ -7209,6 +7289,10 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const c = e.target.closest('.ag-nchip'); if (c) { abrir(c.dataset.ch, c); return; }
     if (e.target.closest('#ag-solonuevas')) { filtro.nuevas = !filtro.nuevas; render(); const b = $('ag-solonuevas'); if (b) b.focus(); }
   };
+  $('ag-cambios').onclick = e => {
+    const c = e.target.closest('.ag-nchip'); if (c) { abrir(c.dataset.ch, c); return; }
+    if (e.target.closest('#ag-solocambios')) { filtro.cambio = !filtro.cambio; render(); const b = $('ag-solocambios'); if (b) b.focus(); }
+  };
   $('ag-viz').onclick = e => {
     const b = e.target.closest('[data-edad],[data-tipo]'); if (!b) return;
     const esEdad = b.dataset.edad !== undefined, k = esEdad ? 'edad' : 'tipo', v = b.dataset[k];
@@ -7218,7 +7302,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const n = [...document.querySelectorAll('#ag-viz [data-' + k + ']')].find(x => x.dataset[k] === v);
     if (n) n.focus();
   };
-  $('ag-limp').onclick = () => { filtro = { kpi: '', q: '', marca: '', ubics: [], est: '', ali: '', res: false, edad: '', tipo: '', nuevas: false }; ['ag-q', 'ag-fMarca', 'ag-fEst', 'ag-fAli'].forEach(i => $(i).value = ''); $('ag-fRes').checked = false; render(); };
+  $('ag-limp').onclick = () => { filtro = { kpi: '', q: '', marca: '', ubics: [], est: '', ali: '', res: false, edad: '', tipo: '', nuevas: false, cambio: false }; ['ag-q', 'ag-fMarca', 'ag-fEst', 'ag-fAli'].forEach(i => $(i).value = ''); $('ag-fRes').checked = false; render(); };
   try { $('ag-quien').value = localStorage.getItem('avr_nombre') || ''; } catch (e) { }
   $('ag-quien').onchange = e => { try { localStorage.setItem('avr_nombre', e.target.value.trim()); } catch (x) { } };
 
@@ -7230,6 +7314,8 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     $('ag-dr').innerHTML = `<div class="ag-dh"><div><h2>Interno ${esc(u.interno)}</h2><div>${esc(u.modelo)}</div><div class="ag-s">${esc(u.color)}${u.dominio ? ' · ' + esc(u.dominio) : ''} · ${esc(u.chasis)}</div></div><button type="button" class="hdr-btn" id="ag-cerrar" aria-label="Cerrar detalle">Cerrar</button></div>
     <div class="ag-dg"><div><span class="ag-s">Estado</span><span class="ag-t ${COMCL[u.com]}">${u.com}</span></div><div><span class="ag-s">Ubicación</span>${ubic(u)}</div><div><span class="ag-s">Último cambio de ubicación</span>${cambio(u)}</div><div><span class="ag-s">Fecha de arribo</span>${fd(u.farribo)}</div><div><span class="ag-s">Fecha de alistaje</span>${alis(u)}</div></div>
     ${u.vend ? `<div class="ag-s">Vendedor: ${esc(u.vend)}</div>` : ''}
+    <div class="ag-sub">Cambios de estado</div>
+    ${u.hist.slice().reverse().map(c => `<div class="ag-hi ag-paso">${c.de ? `<span class="ag-t ${COMCL[c.de]}">${c.de}</span><span aria-label="pasó a">→</span>` : ''}<span class="ag-t ${COMCL[c.a]}">${c.a}</span><span class="ag-s">${camFecha(c)}</span></div>`).join('') || '<div class="ag-s">Todavía no se registró ningún cambio.</div>'}
     <div class="ag-sub">Averías (${u.av.length})</div>
     ${u.av.map(a => `<div class="ag-av"><b>${esc(a.desc)}</b> · ${esc(a.zona)}<div class="ag-s">${esc(a.grado)}</div>${a.obs && a.obs !== '.' ? `<div class="ag-s">${esc(a.obs)}</div>` : ''}<div class="ag-s">Cargada ${fd(a.fcarga)} · ${a.demora} d · ${esc(a.est)}</div></div>`).join('')}
     <div class="ag-f">
