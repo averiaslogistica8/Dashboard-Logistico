@@ -7865,7 +7865,10 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   function cfRatio(a,b){var x=cfLum(a),y=cfLum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
   function cfBg(el,page){
     var layers=[],e=el;
-    while(e&&e.nodeType===1){var c=cfParse(getComputedStyle(e).backgroundColor);if(c&&c[3]>0){layers.push(c);if(c[3]>=1)break;}e=e.parentElement;}
+    while(e&&e.nodeType===1){var st=getComputedStyle(e);
+      // Fondo degradé o imagen (p. ej. el encabezado azul de Movimientos): no se puede medir, el texto queda como lo definió su estilo
+      if(st.backgroundImage&&st.backgroundImage!=='none')return null;
+      var c=cfParse(st.backgroundColor);if(c&&c[3]>0){layers.push(c);if(c[3]>=1)break;}e=e.parentElement;}
     var base=page.slice();
     for(var i=layers.length-1;i>=0;i--){var l=layers[i];base=base.map(function(v,k){return v*(1-l[3])+l[k]*l[3];});}
     return base;
@@ -7883,6 +7886,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       if(el.hasAttribute('data-cf'))el.style.color=el.getAttribute('data-cfo');
       var cs=getComputedStyle(el),fg=cfParse(cs.color);if(!fg||fg[3]===0)continue;
       var bg=cfBg(el,page);
+      if(!bg){if(el.hasAttribute('data-cf')){el.removeAttribute('data-cf');}continue;}
       var fgm=fg.slice(0,3).map(function(v,i){return v*fg[3]+bg[i]*(1-fg[3]);});
       var size=parseFloat(cs.fontSize),big=size>=24||(size>=18.66&&parseInt(cs.fontWeight,10)>=700),need=big?3:4.5;
       if(cfRatio(fgm,bg)>=need){if(el.hasAttribute('data-cf'))el.removeAttribute('data-cf');continue;}
