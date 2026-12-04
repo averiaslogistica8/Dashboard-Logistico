@@ -1368,9 +1368,10 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
         <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados, averías de arribo y de estadía</div><div class="ch300"><canvas id="avr-c-sem"></canvas></div></div>
         <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Modelos <em>Top 12 por cantidad de averías</em></div>
         <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados y autos con avería de arribo</div><div style="position:relative;height:460px"><canvas id="avr-c-mod"></canvas></div></div>
-        <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Por descripción del problema</div>
+        <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Por descripción del problema <em>Pareto</em></div>
         <div class="cc" style="margin-bottom:28px">
           <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><select id="avr-t-inst" aria-label="Instancia de carga" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px;font-family:inherit" onchange="avrTablaInst=this.value;avrRecalc()"><option value="">Todas las instancias</option><option value="Arribo">Arribo</option><option value="Estadia">Estadía</option><option value="Retornos y Egresos">Retornos y Egresos</option><option value="Entrega">Entrega</option></select></div>
+          <div style="position:relative;height:320px;margin-bottom:18px"><canvas id="avr-c-pareto" aria-label="Pareto de averías por descripción del problema"></canvas></div>
           <div class="twrap"><table id="avr-t-desc"></table></div>
         </div>
       </div>
@@ -2432,7 +2433,9 @@ function avrU(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g
 // "TRACKER  1.2T" = "TRACKER 1.2T", "AMAROK.. ." = "AMAROK"
 function avrModelo(s){return String(s==null?'':s).replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim().toUpperCase();}
 function avrInstN(s){const u=avrU(s);if(!u)return'';if(u.startsWith('ARRIBO'))return'Arribo';if(u.startsWith('ESTAD'))return'Estadia';if(u.startsWith('RETORNO')||u.includes('EGRESO'))return'Retornos y Egresos';if(u.startsWith('ENTREGA'))return'Entrega';return String(s).trim();}
-function avrGrupo(d){
+// Descripción tal como viene (conserva ñ y acentos), en mayúsculas y con espacios simples
+function avrDesc(s){return String(s==null?'':s).toUpperCase().replace(/\s+/g,' ').trim();}
+function avrGrupo(d){d=avrU(d);
   if(/MANCHAD|LUSTR|RAYAS\W*PARA PULIDO/.test(d))return AVR_GRUPOS[0];
   if(/PINTURA SALTADA|FILO SALTADO|RASPADO|DEFECTO DE PINTURA|RAYAS\W*PARA PINTAR/.test(d))return AVR_GRUPOS[1];
   if(/BOLLO/.test(d))return AVR_GRUPOS[2];
@@ -2455,7 +2458,7 @@ function avrDatos(ds,hs){
   const dias=(a,b)=>a&&b?Math.max(0,Math.round((b-a)/864e5)):null;
   avrRaw.forEach(r=>{
     const est=avrGV(r,'Ultimo Estado');if(est&&!/reparad/i.test(est))return;
-    const fc=avrPF(avrGV(r,'Fecha de Carga','Fecha Carga')),desc=avrU(avrGV(r,'Desc. del Problema','Desc del Problema')),ch=avrGV(r,'Chasis');
+    const fc=avrPF(avrGV(r,'Fecha de Carga','Fecha Carga')),desc=avrDesc(avrGV(r,'Desc. del Problema','Desc del Problema')),ch=avrGV(r,'Chasis');
     repK.add(ch+'|'+desc+'|'+(fc?fc.getTime():''));
     if(!enP(fc))return;
     av.push({marca:avrU(avrGV(r,'Marca')),interno:avrGV(r,'Interno'),modelo:avrModelo(avrGV(r,'Modelo')),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(avrGV(r,'Grado de Complejidad','Grado')),inst:avrInstN(avrGV(r,'Instancia de Carga','Instancia')),est:'Reparada',dias:dias(fc,avrPF(avrGV(r,'Fecha Ultimo Estado')))});
@@ -2463,7 +2466,7 @@ function avrDatos(ds,hs){
   const act=avrActivas(),actInst=act.some(r=>r&&('inst' in r));
   // Snapshots viejos del reporte de activas no traen la instancia: sin ella no se pueden clasificar, se avisa en pantalla
   if(actInst)act.forEach(r=>{
-    const fc=avrPF(r.fcarga),desc=avrU(r.desc);
+    const fc=avrPF(r.fcarga),desc=avrDesc(r.desc);
     if(!enP(fc)||repK.has((r.chasis||'')+'|'+desc+'|'+fc.getTime()))return; // si ya figura como reparada, cuenta una vez
     av.push({marca:avrU(r.marca),interno:String(r.interno||'').trim(),modelo:avrModelo(r.modelo),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(r.grado),inst:avrInstN(r.inst),est:'Activa',dias:dias(fc,hoy)});
   });
@@ -2559,14 +2562,15 @@ function avrRecalc(){
   const B=base,{grid,lbl}=gc();Chart.defaults.color=lbl;Chart.defaults.borderColor=grid;
   const cnt=(l,f)=>l.reduce((n,x)=>n+(f(x)?1:0),0);
   // 1) Por instancia: activas vs reparadas
-  const insts=AVR_INST.concat([...new Set(B.av.map(a=>a.inst))].filter(i=>i&&!AVR_INST.includes(i)));
+  const insts=AVR_INST.concat([...new Set(B.av.map(a=>a.inst))].filter(i=>i&&!AVR_INST.includes(i))).sort((x,y)=>cnt(B.av,a=>a.inst===y)-cnt(B.av,a=>a.inst===x)); // de mayor a menor
   avrMk('avr-c-inst',insts.map(i=>AVR_INST_L[i]||i),[
     {label:'Activas',color:AVR_COL.act,data:insts.map(i=>cnt(B.av,a=>a.inst===i&&a.est==='Activa'))},
     {label:'Reparadas',color:AVR_COL.rep,data:insts.map(i=>cnt(B.av,a=>a.inst===i&&a.est==='Reparada'))}
   ],{key:'inst',vals:insts,stacked:true,chip:v=>'Instancia: '+(AVR_INST_L[v]||v)});
   // 2) % de arribados con avería de arribo por marca
   const autosA=new Set(B.av.filter(a=>a.inst==='Arribo').map(a=>a.interno));
-  const marcas=AVR_MARCAS.filter(m=>B.arr.some(x=>x.marca===m));
+  const mPctDe=m=>{const t=cnt(B.arr,x=>x.marca===m);return t?cnt(B.arr,x=>x.marca===m&&autosA.has(x.interno))/t:0;};
+  const marcas=AVR_MARCAS.filter(m=>B.arr.some(x=>x.marca===m)).sort((x,y)=>mPctDe(y)-mPctDe(x)); // mayor % primero
   const mCon=marcas.map(m=>cnt(B.arr,x=>x.marca===m&&autosA.has(x.interno))),mTot=marcas.map(m=>cnt(B.arr,x=>x.marca===m));
   const mPct=marcas.map((m,i)=>mTot[i]?mCon[i]/mTot[i]*100:0);
   avrMk('avr-c-marca',marcas.map(m=>AVR_MARCA_L[m]||m),[
@@ -2575,9 +2579,10 @@ function avrRecalc(){
   ],{key:'marca',vals:marcas,stacked:true,lbl:i=>avrN1(mPct[i])+' %',chip:v=>'Marca: '+(AVR_MARCA_L[v]||v),
     tip:(i,di,v)=>' '+v+' autos ('+avrN1(mTot[i]?v/mTot[i]*100:0)+' %) de '+mTot[i]+' arribados'});
   // 3) Por tipo: Arribo vs Estadía
-  avrMk('avr-c-grupo',AVR_GRUPOS,[
-    {label:'Arribo',color:AVR_COL.avA,data:AVR_GRUPOS.map(g=>cnt(B.av,a=>a.grupo===g&&a.inst==='Arribo'))},
-    {label:'Estadía',color:AVR_COL.avE,data:AVR_GRUPOS.map(g=>cnt(B.av,a=>a.grupo===g&&a.inst==='Estadia'))}
+  const grupos=AVR_GRUPOS.slice().sort((x,y)=>cnt(B.av,a=>a.grupo===y&&(a.inst==='Arribo'||a.inst==='Estadia'))-cnt(B.av,a=>a.grupo===x&&(a.inst==='Arribo'||a.inst==='Estadia'))); // de mayor a menor
+  avrMk('avr-c-grupo',grupos,[
+    {label:'Arribo',color:AVR_COL.avA,data:grupos.map(g=>cnt(B.av,a=>a.grupo===g&&a.inst==='Arribo'))},
+    {label:'Estadía',color:AVR_COL.avE,data:grupos.map(g=>cnt(B.av,a=>a.grupo===g&&a.inst==='Estadia'))}
   ],{key:'grupo',h:true,chip:v=>'Tipo: '+v});
   // 4) Por grado AVE.1–AVE.6
   avrMk('avr-c-grado',AVR_GRADOS.map(g=>[g,AVR_GRADO_L[g]]),[
@@ -2605,7 +2610,27 @@ function avrRecalc(){
   const tl=avrTablaInst?data.av.filter(a=>a.inst===avrTablaInst):data.av;
   const dm={};tl.forEach(a=>{const k=a.desc||'(sin descripción)';const o=dm[k]=dm[k]||{t:0,a:0,r:0};o.t++;if(a.est==='Activa')o.a++;else o.r++;});
   const dr=Object.entries(dm).sort((a,b)=>b[1].t-a[1].t);
+  // Pareto: las 10 causas principales; las de menor incidencia se agrupan al final en "Otras causas"
+  const pTop=dr.slice(0,10),pResto=dr.slice(10);
+  avrPareto('avr-c-pareto',pTop.map(x=>x[0]).concat(pResto.length?['OTRAS CAUSAS ('+pResto.length+')']:[]),pTop.map(x=>x[1].t).concat(pResto.length?[pResto.reduce((s,x)=>s+x[1].t,0)]:[]));
   document.getElementById('avr-t-desc').innerHTML=`<thead><tr><th>Descripción del problema</th><th>Tipo</th><th>Total</th><th>Activas</th><th>Reparadas</th><th>% del total</th></tr></thead><tbody>${dr.length?dr.map(([d,o])=>`<tr><td><strong>${avrEsc(d)}</strong></td><td style="color:var(--text-dim)">${avrGrupo(d)}</td><td style="font-weight:700">${o.t}</td><td>${o.a}</td><td>${o.r}</td><td>${avrN1(o.t/tl.length*100)} %</td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">Sin averías en el período</td></tr>'}</tbody>`;
+}
+// Pareto: averías por descripción de mayor a menor + % acumulado (eje derecho)
+function avrPareto(id,labels,vals){
+  DC(id);const el=document.getElementById(id);if(!el)return;
+  const{grid,lbl}=gc(),tot=vals.reduce((s,v)=>s+v,0);let ac=0;
+  const cum=vals.map(v=>{ac+=v;return tot?+(ac/tot*100).toFixed(1):0;});
+  AC[id]=new Chart(el,{data:{labels,datasets:[
+    {type:'line',label:'% acumulado',data:cum,yAxisID:'y1',borderColor:AVR_COL.avA,backgroundColor:AVR_COL.avA,borderWidth:2,pointRadius:3,tension:.2,order:0},
+    {type:'bar',label:'Averías',data:vals,yAxisID:'y',backgroundColor:labels.map(l=>/^OTRAS CAUSAS/.test(l)?AVR_COL.sin+'cc':AVR_COL.arr+'cc'),borderColor:labels.map(l=>/^OTRAS CAUSAS/.test(l)?AVR_COL.sin:AVR_COL.arr),borderWidth:1,borderRadius:4,order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:20}},
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:10,font:{size:11},color:lbl}},
+      tooltip:{callbacks:{label:c=>c.datasetIndex===0?' '+avrN1(c.raw)+' % acumulado':' '+c.raw+' averías ('+avrN1(tot?c.raw/tot*100:0)+' %)'}}},
+    scales:{x:{grid:{color:'transparent'},ticks:{color:lbl,font:{size:10},maxRotation:45,autoSkip:false,callback(v){const s=this.getLabelForValue(v);return s.length>20?s.slice(0,19)+'…':s;}}},
+      y:{beginAtZero:true,grid:{color:grid},ticks:{color:lbl}},
+      y1:{position:'right',min:0,max:100,grid:{display:false},ticks:{color:lbl,callback:v=>v+' %'}}}},
+    plugins:[{id:'avrParetoLbl',afterDatasetsDraw(ch){const{ctx}=ch;ctx.save();ctx.fillStyle=gc().lbl;ctx.font='600 10px Inter';ctx.textAlign='center';ctx.textBaseline='bottom';
+      ch.getDatasetMeta(1).data.forEach((b,i)=>{if(vals[i])ctx.fillText(vals[i],b.x,b.y-3);});ctx.restore();}}]});
 }
 // Gráfico de barras con click para filtrar. o: {key, vals, stacked, h, lbl(i,di,v), tip(i,di,v), chip(v)}
 function avrMk(id,labels,datasets,o){
