@@ -449,6 +449,9 @@ tbody tr:hover td{background:var(--surface2);}
 .mov-seg button.active{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);}
 #tab-avr.view-gestion>:not(.mov-viewbar):not(#ag-wrap){display:none!important;}
 #tab-avr:not(.view-gestion) #ag-wrap{display:none;}
+.avr-aviso{margin-bottom:14px;padding:10px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--orange) 45%,var(--border));background:color-mix(in srgb,var(--orange) 10%,var(--surface));color:var(--text);font-size:13px;line-height:1.5;}
+.avr-nota{margin:-4px 0 14px;font-size:12px;color:var(--text-dim);}
+.avr-aviso[hidden],.avr-nota[hidden]{display:none;}
 #tab-mov.view-diario #mov-fbar,#tab-mov.view-diario>.pw{display:none!important;}
 #tab-mov:not(.view-diario) #mvd-wrap{display:none;}
 #dn-app{
@@ -1120,35 +1123,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
     <div style="padding:4px 18px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.62)">📑 Contable</div>
     <button class="nav-item" id="nav-sc" onclick="switchTab('sc')"><span class="ni">🧾</span> Stock contable</button>
     <div class="nav-sep"></div>
-    <!-- Params Averías -->
-    <div id="sb-p-avr" style="padding:8px 18px 4px">
-      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--sb-txt);margin-bottom:8px">Parámetros</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <span style="font-size:12px;color:var(--sb-txt)">Límite demora</span>
-        <input type="number" id="avr-umbral" value="15" min="1" max="365" onchange="avrRecalc()" style="width:50px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;padding:3px 6px;border-radius:6px;font-size:12px;font-family:'Inter',sans-serif;text-align:center;outline:none;">
-      </div>
-      <div style="font-size:12px;color:rgba(255,255,255,.65)">días de umbral</div>
-      <div class="kcfg-wrap" style="margin-top:8px">
-        <button class="kcfg-btn" style="width:100%;justify-content:center" onclick="avrToggleKpiMenu(event)">⚙ Configurar KPIs</button>
-        <div id="avr-kpi-menu">
-          <div class="kmlbl">Mostrar indicadores</div>
-          <label class="kmitem"><input type="checkbox" id="avk-total" checked onchange="avrTK('avr-ck-total',this.checked)">Total Averías</label>
-          <label class="kmitem"><input type="checkbox" id="avk-sobre" checked onchange="avrTK('avr-ck-sobre',this.checked)">% Demora Alta</label>
-          <label class="kmitem"><input type="checkbox" id="avk-avg" checked onchange="avrTK('avr-ck-avg',this.checked)">Demora Promedio</label>
-          <label class="kmitem"><input type="checkbox" id="avk-max" checked onchange="avrTK('avr-ck-max',this.checked)">Demora Máxima</label>
-          <div class="kmsep"></div>
-          <label class="kmitem"><input type="checkbox" id="avk-grado" checked onchange="avrTK('avr-ck-grado',this.checked)">Grado Frecuente</label>
-          <label class="kmitem"><input type="checkbox" id="avk-tipo" checked onchange="avrTK('avr-ck-tipo',this.checked)">Problema Frecuente</label>
-          <label class="kmitem"><input type="checkbox" id="avk-inst-freq" checked onchange="avrTK('avr-ck-inst-freq',this.checked)">Instancia Frecuente</label>
-          <label class="kmitem"><input type="checkbox" id="avk-resp" checked onchange="avrTK('avr-ck-resp',this.checked)">Marca Más Afectada</label>
-          <div class="kmsep"></div>
-          <div style="display:flex;gap:6px;padding:6px 14px">
-            <button onclick="avrSetAllK(true)" class="kcfg-btn" style="flex:1;font-size:12px;padding:3px 8px">Todos</button>
-            <button onclick="avrSetAllK(false)" class="kcfg-btn" style="flex:1;font-size:12px;padding:3px 8px">Ninguno</button>
-          </div>
-        </div>
-      </div>
-    </div>
     <!-- Params Alistaje -->
     <div id="sb-p-ali" style="display:none;padding:8px 18px 4px">
       <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--sb-txt);margin-bottom:8px">Parámetros</div>
@@ -1347,26 +1321,14 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
   <details class="ex-diag" id="ex-diag"><summary>Estado de las fuentes de datos</summary><div id="ex-diag-body"></div></details>
 </div>
 
-  <!-- ══ TAB AVERÍAS ══ -->
+  <!-- ══ TAB AVERÍAS ══ (la vista Gestión la agrega js/gestion.js; esto es la vista Análisis) -->
   <div id="tab-avr">
     <!-- Filter bar -->
     <div class="fbar" id="avr-fbar" style="display:none">
-      <div class="fgroup"><div class="flbl">Marca</div><div class="msw"><button class="msb" id="avr-marca-b" onclick="avrTD('marca')">Todas</button><div class="msdd" id="avr-marca-dd"><div class="mshdr"><button class="mssm" onclick="avrSA('marca')">Todo</button><button class="mssm" onclick="avrSN2('marca')">Ninguno</button></div></div></div></div>
-      <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Instancia</div><div class="msw"><button class="msb" id="avr-inst-b" onclick="avrTD('inst')">Todas</button><div class="msdd" id="avr-inst-dd"><div class="mshdr"><button class="mssm" onclick="avrSA('inst')">Todo</button><button class="mssm" onclick="avrSN2('inst')">Ninguno</button></div></div></div></div>
-      <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Responsable</div><div class="msw"><button class="msb" id="avr-resp-b" onclick="avrTD('resp')">Todos</button><div class="msdd" id="avr-resp-dd"><div class="mshdr"><button class="mssm" onclick="avrSA('resp')">Todo</button><button class="mssm" onclick="avrSN2('resp')">Ninguno</button></div></div></div></div>
-      <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Tipo</div><div class="msw"><button class="msb" id="avr-tipo-b" onclick="avrTD('tipo')">Todos</button><div class="msdd" id="avr-tipo-dd"><div class="mshdr"><button class="mssm" onclick="avrSA('tipo')">Todo</button><button class="mssm" onclick="avrSN2('tipo')">Ninguno</button></div></div></div></div>
-      <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Cierre</div><div class="msw"><button class="msb" id="avr-cierre-b" onclick="avrTD('cierre')">Todos</button><div class="msdd" id="avr-cierre-dd"><div class="mshdr"><button class="mssm" onclick="avrSA('cierre')">Todo</button><button class="mssm" onclick="avrSN2('cierre')">Ninguno</button></div></div></div></div>
-      <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Reparadas desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
+      <div class="fgroup"><div class="flbl">Cargadas desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
       <div class="fgroup"><div class="flbl">Hasta</div><input type="date" id="avr-hasta" onchange="avrRecalc()"></div>
-      <div class="fdiv"></div>
-      <div class="fgroup"><div class="flbl">Mes rápido</div><select id="avr-mes" onchange="avrSetMes()"><option value="">— Todos —</option></select></div>
-      <button class="clrbtn" onclick="avrLimpiar()" style="margin-left:auto;align-self:flex-end">↺ Limpiar</button>
-      <div class="chart-chip" id="avr-chart-chip" onclick="avrClearChartFilter()" style="display:none">📊 <span id="avr-chart-chip-lbl"></span> <span style="opacity:.55">✕</span></div>
+      <div class="chart-chip" id="avr-chart-chip" onclick="avrClearChartFilter()" style="display:none;align-self:flex-end;margin-bottom:6px">📊 <span id="avr-chart-chip-lbl"></span> <span style="opacity:.55">✕</span></div>
+      <button class="clrbtn" onclick="avrLimpiar()" style="margin-left:auto;align-self:flex-end">↺ Mes en curso</button>
     </div>
 
     <div class="pw">
@@ -1377,82 +1339,39 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
       </div>
 
       <div id="avr-dash" style="display:none">
-        <div class="dlayout">
-          <div class="mcol">
-            <!-- KPIs Estratégicos -->
-            <div class="stitle"><span class="sdot"></span>KPIs de Urgencia <em>Foco en lo que bloquea</em></div>
-            <div class="kgrid4 kgrid-spark">
-              <div class="kcard" id="avr-ck-sobre" style="--kc:var(--red)">
-                <div class="kcard-top"><div class="kic" style="--kc:var(--red)">⚠️</div><div class="kinfo"><div class="klbl">% Demora Alta</div><div class="kval lg" id="avr-k-sobre">—</div><div class="ksub" id="avr-k-sobre-s"></div><div class="kmeta"><div id="avr-b-sobre" class="kbadge bred">—</div><span style="font-size:12px;color:var(--text-dim)">Meta &lt;20%</span></div></div></div>
-                <div class="kcard-spark"><svg class="spark-svg" viewBox="0 0 200 42" preserveAspectRatio="none"><path id="sp-avr-sobre" class="spark-path" style="stroke:var(--red)"/></svg></div>
-                <div class="kcard-trend"><span id="sp-avr-sobre-t" class="trend-nt">—</span><span style="color:var(--text-dim)"> vs período anterior</span></div>
-              </div>
-              <div class="kcard" id="avr-ck-avg" style="--kc:var(--orange)">
-                <div class="kcard-top"><div class="kic" style="--kc:var(--orange)">⏱</div><div class="kinfo"><div class="klbl">Demora Promedio</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval lg" id="avr-k-avg">—</div><div class="kunit" style="color:var(--orange)">días</div></div><div class="ksub">Promedio general</div></div></div>
-                <div class="kcard-spark"><svg class="spark-svg" viewBox="0 0 200 42" preserveAspectRatio="none"><path id="sp-avr-avg" class="spark-path" style="stroke:var(--orange)"/></svg></div>
-                <div class="kcard-trend"><span id="sp-avr-avg-t" class="trend-nt">—</span><span style="color:var(--text-dim)"> vs período anterior</span></div>
-              </div>
-              <div class="kcard" id="avr-ck-total" style="--kc:var(--accent)">
-                <div class="kcard-top"><div class="kic" style="--kc:var(--accent)">🔧</div><div class="kinfo"><div class="klbl">Averías reparadas</div><div class="kval lg" id="avr-k-total">—</div><div class="ksub" id="avr-k-total-s">registros</div></div></div>
-                <div class="kcard-spark"><svg class="spark-svg" viewBox="0 0 200 42" preserveAspectRatio="none"><path id="sp-avr-total" class="spark-path" style="stroke:var(--accent)"/></svg></div>
-                <div class="kcard-trend"><span class="trend-nt" id="sp-avr-total-t">—</span><span style="color:var(--text-dim)"> vs período anterior</span></div>
-              </div>
-              <div class="kcard" id="avr-ck-max" style="--kc:var(--red)">
-                <div class="kcard-top"><div class="kic" style="--kc:var(--red)">📈</div><div class="kinfo"><div class="klbl">Demora Máxima</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval lg" id="avr-k-max">—</div><div class="kunit" style="color:var(--red)">días</div></div><div class="ksub">Caso extremo</div></div></div>
-                <div class="kcard-spark"><svg class="spark-svg" viewBox="0 0 200 42" preserveAspectRatio="none"><path id="sp-avr-max" class="spark-path" style="stroke:var(--red)"/></svg></div>
-                <div class="kcard-trend"><span id="sp-avr-max-t" class="trend-nt">—</span><span style="color:var(--text-dim)"> vs período anterior</span></div>
-              </div>
-            </div>
+        <div class="avr-aviso" id="avr-aviso" role="status" hidden></div>
+        <div class="stitle"><span class="sdot"></span>Averías por instancia de carga <em id="avr-per-lbl"></em></div>
+        <div class="kgrid4">
+          <div class="kcard" style="--kc:var(--accent)"><div class="kcard-top"><div class="kic" style="--kc:var(--accent)">🚚</div><div class="kinfo"><div class="klbl">Autos arribados</div><div class="kval lg" id="avr-k-arr">—</div><div class="ksub" id="avr-k-arr-s"></div></div></div></div>
+          <div class="kcard" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">🔧</div><div class="kinfo"><div class="klbl">Averías de arribo</div><div class="kval lg" id="avr-k-ava">—</div><div class="ksub" id="avr-k-ava-s"></div></div></div></div>
+          <div class="kcard" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">%</div><div class="kinfo"><div class="klbl">Arribados con avería de arribo</div><div class="kval lg" id="avr-k-pct">—</div><div class="ksub" id="avr-k-pct-s"></div></div></div></div>
+          <div class="kcard" style="--kc:var(--purple)"><div class="kcard-top"><div class="kic" style="--kc:var(--purple)">🅿️</div><div class="kinfo"><div class="klbl">Averías de estadía</div><div class="kval lg" id="avr-k-est">—</div><div class="ksub" id="avr-k-est-s"></div></div></div></div>
+        </div>
+        <div class="kgrid4">
+          <div class="kcard" style="--kc:var(--orange)"><div class="kcard-top"><div class="kic" style="--kc:var(--orange)">⚖️</div><div class="kinfo"><div class="klbl">Activas / reparadas</div><div class="kval lg" id="avr-k-ar">—</div><div class="ksub" id="avr-k-ar-s"></div></div></div></div>
+          <div class="kcard" style="--kc:var(--green)"><div class="kcard-top"><div class="kic" style="--kc:var(--green)">✅</div><div class="kinfo"><div class="klbl">Días prom. de reparación</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval lg" id="avr-k-drep">—</div><div class="kunit" style="color:var(--green)">días</div></div><div class="ksub">De la carga al último estado · reparadas</div></div></div></div>
+          <div class="kcard" style="--kc:var(--orange)"><div class="kcard-top"><div class="kic" style="--kc:var(--orange)">⏱</div><div class="kinfo"><div class="klbl">Días prom. abiertas</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval lg" id="avr-k-dab">—</div><div class="kunit" style="color:var(--orange)">días</div></div><div class="ksub">De la carga a hoy · activas</div></div></div></div>
+        </div>
+        <div class="avr-nota" id="avr-nota" hidden></div>
 
-            <!-- KPIs Operativos -->
-            <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>KPIs Operativos <em>Gestión diaria</em></div>
-            <div class="kgrid4">
-              <div class="kcard" id="avr-ck-grado" style="--kc:var(--blue)"><div class="kcard-top"><div class="kic" style="--kc:var(--blue)">📊</div><div class="kinfo"><div class="klbl">Grado Más Frecuente</div><div class="kval md" id="avr-k-grado">—</div><div class="ksub" id="avr-k-grado-s"></div></div></div></div>
-              <div class="kcard" id="avr-ck-tipo" style="--kc:var(--purple)"><div class="kcard-top"><div class="kic" style="--kc:var(--purple)">🔍</div><div class="kinfo"><div class="klbl">Problema Más Frecuente</div><div class="kval sm" id="avr-k-tipo">—</div><div class="ksub" id="avr-k-tipo-s"></div></div></div></div>
-              <div class="kcard" id="avr-ck-inst-freq" style="--kc:var(--purple)"><div class="kcard-top"><div class="kic" style="--kc:var(--purple)">📍</div><div class="kinfo"><div class="klbl">Instancia Frecuente</div><div class="kval sm" id="avr-k-inst-freq">—</div><div class="ksub" id="avr-k-inst-freq-s"></div></div></div></div>
-              <div class="kcard" id="avr-ck-resp" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">🚗</div><div class="kinfo"><div class="klbl">Marca Más Afectada</div><div class="kval leader" id="avr-k-resp">—</div><div class="ksub" id="avr-k-resp-s"></div></div></div></div>
-            </div>
-
-            <!-- Alertas -->
-            <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Alertas Automáticas</div>
-            <div class="agrid" id="avr-alerts"></div>
-
-            <!-- Charts -->
-            <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Instancia de Carga <em>Dónde se detectan más averías</em></div>
-            <div class="crow c2">
-              <div class="cc"><div class="ctitle">Por Instancia · Totales</div><div class="ch260"><canvas id="avr-c-inst"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Evolución mensual por Instancia <span style="color:var(--text-dim)">(por fecha de reparación)</span></div><div class="ch260"><canvas id="avr-c-inst-hist"></canvas></div></div>
-            </div>
-            <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Distribución por Grado y Problema</div>
-            <div class="crow c3">
-              <div class="cc"><div class="ctitle">Averías <span style="color:var(--text-dim)">(AVE)</span></div><div class="ch260"><canvas id="avr-c-aveG"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Faltantes <span style="color:var(--text-dim)">(FALT)</span></div><div class="ch260"><canvas id="avr-c-faltG"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Top 10 Problemas</div><div class="ch300"><canvas id="avr-c-tipo"></canvas></div></div>
-            </div>
-            <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Demora y Tipo de Cierre</div>
-            <div class="crow c2">
-              <div class="cc"><div class="ctitle">Demora Promedio por Marca <span style="color:var(--text-dim)">(días)</span></div><div class="ch260"><canvas id="avr-c-dem"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Distribución por Tipo de Cierre</div><div class="ch260"><canvas id="avr-c-cierre"></canvas></div></div>
-            </div>
-            <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle por Marca</div>
-            <div class="cc" style="margin-bottom:14px"><div class="twrap"><table id="avr-t-marca"></table></div></div>
-            <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle por Responsable</div>
-            <div class="cc" style="margin-bottom:28px"><div class="twrap"><table id="avr-t-resp"></table></div></div>
-          </div>
-
-          <!-- Right column -->
-          <div class="rcol">
-            <!-- Top 5 Modelos con más averías -->
-            <div class="cc" style="padding:16px">
-              <div class="ctitle" style="margin-bottom:14px">🏆 Top 5 · Modelos más afectados</div>
-              <div id="avr-top-modelos"><div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Sin datos</div></div>
-            </div>
-            <!-- Top 5 Unidades con mayor demora -->
-            <div class="cc" style="padding:16px">
-              <div class="ctitle" style="margin-bottom:14px">⏱ Top 5 · Mayor días de demora</div>
-              <div id="avr-top-demora"><div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Sin datos</div></div>
-            </div>
-          </div>
+        <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Instancia y marca <em>Tocá una barra para filtrar</em></div>
+        <div class="crow c2">
+          <div class="cc"><div class="ctitle">Averías por instancia · activas vs reparadas</div><div class="ch260"><canvas id="avr-c-inst"></canvas></div></div>
+          <div class="cc"><div class="ctitle">% de arribados con avería de arribo por marca</div><div class="ch260"><canvas id="avr-c-marca"></canvas></div></div>
+        </div>
+        <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Tipo y grado</div>
+        <div class="crow c2">
+          <div class="cc"><div class="ctitle">Averías por tipo · arribo vs estadía</div><div class="ch300"><canvas id="avr-c-grupo"></canvas></div></div>
+          <div class="cc"><div class="ctitle">Averías por grado</div><div class="ch300"><canvas id="avr-c-grado"></canvas></div></div>
+        </div>
+        <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Por semana <em>Lunes a domingo</em></div>
+        <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados, averías de arribo y de estadía</div><div class="ch300"><canvas id="avr-c-sem"></canvas></div></div>
+        <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Modelos <em>Top 12 por cantidad de averías</em></div>
+        <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados y autos con avería de arribo</div><div style="position:relative;height:460px"><canvas id="avr-c-mod"></canvas></div></div>
+        <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Por descripción del problema</div>
+        <div class="cc" style="margin-bottom:28px">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><select id="avr-t-inst" aria-label="Instancia de carga" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px;font-family:inherit" onchange="avrTablaInst=this.value;avrRecalc()"><option value="">Todas las instancias</option><option value="Arribo">Arribo</option><option value="Estadia">Estadía</option><option value="Retornos y Egresos">Retornos y Egresos</option><option value="Entrega">Entrega</option></select></div>
+          <div class="twrap"><table id="avr-t-desc"></table></div>
         </div>
       </div>
     </div>
@@ -2437,7 +2356,7 @@ function toggleTheme(){
   document.body.classList.toggle('dark');
   const d=document.body.classList.contains('dark');
   document.getElementById('theme-btn').textContent=d?'☀ Modo claro':'🌙 Modo oscuro';
-  if(avrRaw.length)avrRecalc();
+  avrRecalc();
   if(aliFiltered.length){aliUpdateKPIs();aliUpdateCharts();}
   if(movAllRows.length)movRedrawCharts();
   if(typeof mvdAll!=='undefined'&&mvdAll.length)mvdRender();
@@ -2488,25 +2407,101 @@ function momTrendAbsPp(cur,prev){
   return{txt:(diff>0?'▲ +':'▼ ')+diff.toFixed(1)+'%',cls:diff>0?'trend-up':'trend-dn'};
 }
 
-// ══════════ AVERÍAS ══════════
+// ══════════ AVERÍAS · ANÁLISIS ══════════
+// Averías cargadas en el período (activas del reporte de activas + reparadas de la hoja "avr"), por instancia de carga,
+// cruzadas con los autos arribados (movimientos "ARRIBO DE UNIDAD" de Ford, VW, Chevrolet y Audi, día = Fecha de Estado).
 let avrRaw=[];
 let avrChartFilter={key:null,val:null};
-const GS={'AVE.1- MUY LEVE':'AVE.1','AVE.2 - LEVE':'AVE.2','AVE.3 - BLOQUEA-REPARACION- DE  2 a 7  DIAS':'AVE.3','AVE.4- BLOQUEA -REPARACION DE 7 A 15 DIAS':'AVE.4','AVE.5- REPARAC GRAVE>15 DIAS':'AVE.5','AVE.6- PIEZA DAÑADA':'AVE.6','FALT.1 -NO BLOQUEA':'FALT.1','FALT.2 - PIEZA REEMPLAZADA':'FALT.2','FALT.3 - GESTION PIEZA':'FALT.3'};
-const GC={'AVE.1':'#22c55e','AVE.2':'#3b82f6','AVE.3':'#f59e0b','AVE.4':'#f97316','AVE.5':'#ef4444','AVE.6':'#dc2626','FALT.1':'#8b5cf6','FALT.2':'#a78bfa','FALT.3':'#c4b5fd'};
-const AVRF={marca:new Set(['__all__']),inst:new Set(['__all__']),resp:new Set(['__all__']),tipo:new Set(['__all__']),cierre:new Set(['__all__'])};
-const AVRD={marca:'Todas',inst:'Todas',resp:'Todos',tipo:'Todos',cierre:'Todos'};
-function avrFK(row,...c){const keys=Object.keys(row);for(const x of c){if(row[x]!==undefined)return x;const n=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const f=keys.find(k=>n(k)===n(x));if(f)return f;const p=keys.find(k=>k.toLowerCase().includes(x.toLowerCase().slice(0,8)));if(p)return p;}return null;}
+let avrTablaInst='';
+const AVR_INST=['Arribo','Estadia','Retornos y Egresos','Entrega'];
+const AVR_INST_L={Arribo:'Arribo',Estadia:'Estadía','Retornos y Egresos':'Retornos y Egresos',Entrega:'Entrega'};
+const AVR_GRUPOS=['Manchado / pulido','Pintura / raspado / saltaduras','Bollos','Granizo','Batería sin tensión','Otros'];
+const AVR_GRADOS=['AVE.1','AVE.2','AVE.3','AVE.4','AVE.5','AVE.6'];
+const AVR_GRADO_L={'AVE.1':'Muy leve','AVE.2':'Leve','AVE.3':'2 a 7 días','AVE.4':'7 a 15 días','AVE.5':'Grave +15 días','AVE.6':'Pieza dañada'};
+const GC={'AVE.1':'#22c55e','AVE.2':'#3b82f6','AVE.3':'#f59e0b','AVE.4':'#f97316','AVE.5':'#ef4444','AVE.6':'#dc2626'};
+const AVR_MARCAS=['FORD','VOLKSWAGEN','CHEVROLET','AUDI'];
+const AVR_MARCA_L={FORD:'Ford',VOLKSWAGEN:'Volkswagen',CHEVROLET:'Chevrolet',AUDI:'Audi'};
+const AVR_COL={act:'#f59e0b',rep:'#22c55e',arr:'#3347ff',avA:'#ef4444',avE:'#8b5cf6',sin:'#94a3b8'};
+function avrFK(row,...c){const keys=Object.keys(row);for(const x of c){if(row[x]!==undefined)return x;const n=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();const f=keys.find(k=>n(k)===n(x));if(f)return f;const p=keys.find(k=>k.toLowerCase().includes(x.toLowerCase().slice(0,8)));if(p)return p;}return null;}
 function avrGV(row,...c){const k=avrFK(row,...c);if(!k)return'';const v=row[k];return(v===null||v===undefined)?'':String(v).trim();}
 function avrPD(s){if(!s)return null;const p=s.trim().split('/');if(p.length!==3)return null;const d=new Date(+p[2],+p[1]-1,+p[0]);return isNaN(d.getTime())?null:d;}
-function avrGD(row){const c=avrPD(avrGV(row,'Fecha de Carga','Fecha Carga')),u=avrPD(avrGV(row,'Fecha Ultimo Estado'));if(!c||!u)return 0;const d=Math.round((u-c)/86400000);return d>=0?d:0;}
-// Fecha de reparación: define el período en Análisis (mismo criterio que el Resumen). La demora sigue siendo carga > reparación.
-function avrFR(row){return avrPD(avrGV(row,'Fecha Ultimo Estado'));}
-function avrPC(n,t){return t?((n/t)*100).toFixed(1)+'%':'0%';}
-function avrPN(n,t){return t?(n/t)*100:0;}
-function avrSN(name){if(!name)return'—';const p=name.trim().split(' ');return p.length<=2?name:p[0]+' '+p[p.length-1];}
-function avrPC2(v){return v>40?'phi':v>20?'pmi':'plo';}
 function avrTD2(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
-function avrIni(n){return(n||'?').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?';}
+// Fecha d/m/aaaa (con o sin hora) o aaaa-mm-dd → Date a las 00:00
+function avrPF(s){s=String(s==null?'':s).trim();let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);if(m)return new Date(+m[3],+m[2]-1,+m[1]);m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+function avrU(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();}
+// "TRACKER  1.2T" = "TRACKER 1.2T", "AMAROK.. ." = "AMAROK"
+function avrModelo(s){return String(s==null?'':s).replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim().toUpperCase();}
+function avrInstN(s){const u=avrU(s);if(!u)return'';if(u.startsWith('ARRIBO'))return'Arribo';if(u.startsWith('ESTAD'))return'Estadia';if(u.startsWith('RETORNO')||u.includes('EGRESO'))return'Retornos y Egresos';if(u.startsWith('ENTREGA'))return'Entrega';return String(s).trim();}
+function avrGrupo(d){
+  if(/MANCHAD|LUSTR|RAYAS\W*PARA PULIDO/.test(d))return AVR_GRUPOS[0];
+  if(/PINTURA SALTADA|FILO SALTADO|RASPADO|DEFECTO DE PINTURA|RAYAS\W*PARA PINTAR/.test(d))return AVR_GRUPOS[1];
+  if(/BOLLO/.test(d))return AVR_GRUPOS[2];
+  if(/GRANIZO/.test(d))return AVR_GRUPOS[3];
+  if(/BATERIA/.test(d))return AVR_GRUPOS[4];
+  return AVR_GRUPOS[5];
+}
+function avrGrado(g){const m=/^(AVE|FALT)\.?\s*(\d)/i.exec(String(g||'').trim());return m?m[1].toUpperCase()+'.'+m[2]:'';}
+function avrN1(v){return v==null||isNaN(v)?'—':v.toFixed(1).replace('.',',');}
+function avrDM(d){return d.getDate()+'/'+(d.getMonth()+1);}
+function avrSem(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return avrTD2(x);}
+function avrEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function avrActivas(){try{return typeof window.avaRowsAll==='function'?(window.avaRowsAll()||[]):[];}catch(e){return[];}}
+
+// Base del período: averías con Fecha de Carga dentro del rango + autos arribados (internos únicos) dentro del rango
+function avrDatos(ds,hs){
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const enP=d=>!!d&&d>=ds&&d<=hs;
+  const av=[],repK=new Set();
+  const dias=(a,b)=>a&&b?Math.max(0,Math.round((b-a)/864e5)):null;
+  avrRaw.forEach(r=>{
+    const est=avrGV(r,'Ultimo Estado');if(est&&!/reparad/i.test(est))return;
+    const fc=avrPF(avrGV(r,'Fecha de Carga','Fecha Carga')),desc=avrU(avrGV(r,'Desc. del Problema','Desc del Problema')),ch=avrGV(r,'Chasis');
+    repK.add(ch+'|'+desc+'|'+(fc?fc.getTime():''));
+    if(!enP(fc))return;
+    av.push({marca:avrU(avrGV(r,'Marca')),interno:avrGV(r,'Interno'),modelo:avrModelo(avrGV(r,'Modelo')),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(avrGV(r,'Grado de Complejidad','Grado')),inst:avrInstN(avrGV(r,'Instancia de Carga','Instancia')),est:'Reparada',dias:dias(fc,avrPF(avrGV(r,'Fecha Ultimo Estado')))});
+  });
+  const act=avrActivas(),actInst=act.some(r=>r&&('inst' in r));
+  // Snapshots viejos del reporte de activas no traen la instancia: sin ella no se pueden clasificar, se avisa en pantalla
+  if(actInst)act.forEach(r=>{
+    const fc=avrPF(r.fcarga),desc=avrU(r.desc);
+    if(!enP(fc)||repK.has((r.chasis||'')+'|'+desc+'|'+fc.getTime()))return; // si ya figura como reparada, cuenta una vez
+    av.push({marca:avrU(r.marca),interno:String(r.interno||'').trim(),modelo:avrModelo(r.modelo),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(r.grado),inst:avrInstN(r.inst),est:'Activa',dias:dias(fc,hoy)});
+  });
+  const arr=new Map();
+  if(typeof mvdAll!=='undefined')mvdAll.forEach(r=>{
+    if(avrU(r.mot)!=='ARRIBO DE UNIDAD')return;
+    const m=avrU(r.marca);if(!AVR_MARCAS.includes(m)||!r.fe||r.fe<ds||r.fe>hs)return;
+    const i=String(r.interno||'').trim();if(!i)return;
+    const p=arr.get(i);if(!p||r.fe<p.fe)arr.set(i,{interno:i,marca:m,modelo:avrModelo(r.modelo),fe:r.fe});
+  });
+  return{av,arr:[...arr.values()],hayAct:act.length>0,actInst,hayMov:typeof mvdAll!=='undefined'&&mvdAll.length>0};
+}
+// Filtro por click en un gráfico. Los arribados solo se filtran por marca, semana y modelo (son los datos que tienen).
+function avrFiltra(B,f){
+  if(!f||!f.key)return B;
+  const k=f.key,v=f.val;
+  const av=B.av.filter(a=>k==='inst'?a.inst===v:k==='marca'?a.marca===v:k==='grupo'?a.grupo===v:k==='grado'?a.grado===v:k==='semana'?avrSem(a.fc)===v:k==='modelo'?a.modelo===v:true);
+  const arr=k==='marca'?B.arr.filter(x=>x.marca===v):k==='semana'?B.arr.filter(x=>avrSem(x.fe)===v):k==='modelo'?B.arr.filter(x=>x.modelo===v):B.arr;
+  return Object.assign({},B,{av,arr});
+}
+function avrKpis(B){
+  const arrSet=new Set(B.arr.map(x=>x.interno));
+  const A=B.av.filter(a=>a.inst==='Arribo'),E=B.av.filter(a=>a.inst==='Estadia');
+  const autosA=new Set(A.map(a=>a.interno)),autosE=new Set(E.map(a=>a.interno));
+  const conAv=[...autosA].filter(i=>arrSet.has(i)).length;
+  const fueraL=A.filter(a=>!arrSet.has(a.interno));
+  const act=B.av.filter(a=>a.est==='Activa'),rep=B.av.filter(a=>a.est==='Reparada');
+  const prom=l=>{const x=l.filter(a=>a.dias!=null);return x.length?x.reduce((s,a)=>s+a.dias,0)/x.length:null;};
+  return{arr:arrSet.size,nA:A.length,autosA:autosA.size,conAv,pct:arrSet.size?conAv/arrSet.size*100:null,
+    fuera:fueraL.length,fueraAutos:new Set(fueraL.map(a=>a.interno)).size,
+    nE:E.length,autosE:autosE.size,pctE:B.av.length?E.length/B.av.length*100:null,
+    tot:B.av.length,act:act.length,rep:rep.length,dRep:prom(rep),dAb:prom(act)};
+}
+function avrPeriodo(){
+  const h=new Date(),dv=document.getElementById('avr-desde').value,hv=document.getElementById('avr-hasta').value;
+  return{ds:dv?new Date(dv+'T00:00:00'):new Date(h.getFullYear(),h.getMonth(),1),hs:hv?new Date(hv+'T23:59:59'):new Date(h.getFullYear(),h.getMonth()+1,0,23,59,59)};
+}
+function avrMesEnCurso(){const h=new Date();document.getElementById('avr-desde').value=avrTD2(new Date(h.getFullYear(),h.getMonth(),1));document.getElementById('avr-hasta').value=avrTD2(new Date(h.getFullYear(),h.getMonth()+1,0));}
 
 document.getElementById('avr-fi').addEventListener('change',function(e){
   const f=e.target.files[0];if(!f)return;
@@ -2517,282 +2512,120 @@ document.getElementById('avr-fi').addEventListener('change',function(e){
   else{const r=new FileReader();r.onload=ev=>{const wb=XLSX.read(ev.target.result,{type:'array'});avrRaw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});avrInit();avrRecalc();};r.readAsArrayBuffer(f);}
 });
 function avrInit(){
-  const g=(col,...a)=>[...new Set(avrRaw.map(r=>avrGV(r,col,...a)).filter(Boolean))].sort();
-  avrBMS('marca',g('Marca'));avrBMS('inst',g('Instancia de Carga','Instancia'));
-  avrBMS('resp',g('Responsable Carga','Responsable'));avrBMS('tipo',g('Tipo de Problema','Tipo Problema'));
-  avrBMS('cierre',g('Tipo de Cierre','Tipo Cierre'));
-  const ms={};avrRaw.forEach(r=>{const f=avrFR(r);if(!f)return;const k=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}`;ms[k]=f.toLocaleString('es-AR',{month:'short',year:'numeric'}).replace(/^\w/,c=>c.toUpperCase());});
-  const sel=document.getElementById('avr-mes');sel.innerHTML='<option value="">— Todos —</option>';Object.entries(ms).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,v])=>{sel.innerHTML+=`<option value="${k}">${v}</option>`;});
-  Object.keys(AVRF).forEach(k=>{AVRF[k].clear();AVRF[k].add('__all__');});avrUBA();
+  if(!document.getElementById('avr-desde').value)avrMesEnCurso();
   document.getElementById('avr-fbar').style.display='flex';
 }
-function avrBMS(key,opts){const dd=document.getElementById('avr-'+key+'-dd');const h=dd.querySelector('.mshdr');dd.innerHTML='';dd.appendChild(h);opts.forEach(o=>{const d=document.createElement('div');d.className='msopt';d.innerHTML=`<input type="checkbox" checked onchange="avrOMS('${key}','${o.replace(/'/g,"\\'")}',this.checked)"><label style="cursor:pointer;flex:1">${o}</label>`;dd.appendChild(d);});}
-function avrOMS(k,v,c){const s=AVRF[k];s.delete('__all__');if(c)s.add(v);else s.delete(v);const a=[...document.querySelectorAll(`#avr-${k}-dd .msopt input`)];if(s.size===0||s.size===a.length){s.clear();s.add('__all__');a.forEach(x=>x.checked=true);}avrUB(k);avrRecalc();}
-function avrSA(k){AVRF[k].clear();AVRF[k].add('__all__');document.querySelectorAll(`#avr-${k}-dd .msopt input`).forEach(x=>x.checked=true);avrUB(k);avrRecalc();}
-function avrSN2(k){AVRF[k].clear();document.querySelectorAll(`#avr-${k}-dd .msopt input`).forEach(x=>x.checked=false);avrUB(k);avrRecalc();}
-function avrUBA(){Object.keys(AVRF).forEach(k=>avrUB(k));}
-function avrUB(k){const b=document.getElementById('avr-'+k+'-b');const s=AVRF[k];b.textContent=(s.has('__all__')||s.size===0)?AVRD[k]:s.size===1?[...s][0]:s.size+' sel.';}
-function avrTD(k){const dd=document.getElementById('avr-'+k+'-dd');const op=dd.classList.contains('open');document.querySelectorAll('.msdd.open').forEach(d=>d.classList.remove('open'));if(!op)dd.classList.add('open');}
-document.addEventListener('click',e=>{if(!e.target.closest('.msw'))document.querySelectorAll('.msdd.open').forEach(d=>d.classList.remove('open'));});
-function avrSetMes(){const v=document.getElementById('avr-mes').value;if(!v){document.getElementById('avr-desde').value='';document.getElementById('avr-hasta').value='';avrRecalc();return;}const[y,m]=v.split('-').map(Number);document.getElementById('avr-desde').value=avrTD2(new Date(y,m-1,1));document.getElementById('avr-hasta').value=avrTD2(new Date(y,m,0));avrRecalc();}
-function avrLimpiar(){document.getElementById('avr-desde').value='';document.getElementById('avr-hasta').value='';document.getElementById('avr-mes').value='';document.getElementById('avr-umbral').value='15';Object.keys(AVRF).forEach(k=>avrSA(k));avrChartFilter={key:null,val:null};const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';}
-function avrSetChartFilter(key,val){
+function avrLimpiar(){avrMesEnCurso();avrTablaInst='';const s=document.getElementById('avr-t-inst');if(s)s.value='';avrChartFilter={key:null,val:null};const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';avrRecalc();}
+function avrSetChartFilter(key,val,lbl){
   avrChartFilter={key,val};
-  const chip=document.getElementById('avr-chart-chip');
-  if(chip){chip.style.display='inline-flex';}
-  const lbl=document.getElementById('avr-chart-chip-lbl');
-  if(lbl)lbl.textContent=val;
+  const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='inline-flex';
+  const l=document.getElementById('avr-chart-chip-lbl');if(l)l.textContent=lbl||val;
   avrRecalc();
 }
 function avrClearChartFilter(){
   avrChartFilter={key:null,val:null};
-  const chip=document.getElementById('avr-chart-chip');
-  if(chip)chip.style.display='none';
+  const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';
   avrRecalc();
 }
-function avrFD(exChart=false){
-  const dv=document.getElementById('avr-desde').value,hv=document.getElementById('avr-hasta').value;
-  const ds=dv?new Date(dv+'T00:00:00'):null,hs=hv?new Date(hv+'T23:59:59'):null;
-  return avrRaw.filter(r=>{
-    const m=avrGV(r,'Marca'),i=avrGV(r,'Instancia de Carga','Instancia'),re=avrGV(r,'Responsable Carga','Responsable'),tp=avrGV(r,'Tipo de Problema','Tipo Problema'),c=avrGV(r,'Tipo de Cierre','Tipo Cierre');
-    if(!AVRF.marca.has('__all__')&&AVRF.marca.size>0&&!AVRF.marca.has(m))return false;
-    if(!AVRF.inst.has('__all__')&&AVRF.inst.size>0&&!AVRF.inst.has(i))return false;
-    if(!AVRF.resp.has('__all__')&&AVRF.resp.size>0&&!AVRF.resp.has(re))return false;
-    if(!AVRF.tipo.has('__all__')&&AVRF.tipo.size>0&&!AVRF.tipo.has(tp))return false;
-    if(!AVRF.cierre.has('__all__')&&AVRF.cierre.size>0&&!AVRF.cierre.has(c))return false;
-    if(ds||hs){const f=avrFR(r);if(!f)return false;if(ds&&f<ds)return false;if(hs&&f>hs)return false;}
-    if(!exChart&&avrChartFilter.key&&avrChartFilter.val){
-      const ck=avrChartFilter.key,cv=avrChartFilter.val;
-      if(ck==='marca'&&m!==cv)return false;
-      if(ck==='inst'&&i!==cv)return false;
-      if(ck==='resp'&&re!==cv)return false;
-      if(ck==='tipo'){const d=avrGV(r,'Desc. del Problema','Desc del Problema','Descripcion');if(d!==cv)return false;}
-      if(ck==='cierre'&&c!==cv)return false;
-      if(ck==='grado'){const g=avrGV(r,'Grado de Complejidad','Grado');if((GS[g]||g)!==cv)return false;}
-    }
-    return true;
-  });
-}
+
 function avrRecalc(){
-  const u=parseInt(document.getElementById('avr-umbral').value)||15;
-  const data=avrFD(); // for KPIs / alerts / tables (includes chart filter)
-  const chartData=avrChartFilter.key?avrFD(true):data; // for chart rendering (without chart filter)
-  document.getElementById('avr-empty').style.display='none';document.getElementById('avr-dash').style.display='block';
-  const tot=data.length,dem=data.map(r=>avrGD(r)).filter(v=>v>=0);
-  const avg=dem.length?dem.reduce((a,b)=>a+b,0)/dem.length:0,mx=dem.length?Math.max(...dem):0;
-  const sob=dem.filter(v=>v>u).length,ps=tot?(sob/tot)*100:0;
-  const gC={};data.forEach(r=>{const g=avrGV(r,'Grado de Complejidad','Grado');if(g)gC[g]=(gC[g]||0)+1;});
-  const gSC={};Object.entries(gC).forEach(([k,v])=>{const s=GS[k]||k;gSC[s]=(gSC[s]||0)+v;});
-  const gTop=Object.entries(gSC).sort((a,b)=>b[1]-a[1])[0]||['—',0];
-  const dC={};data.forEach(r=>{const d=avrGV(r,'Desc. del Problema','Desc del Problema','Descripcion');if(d)dC[d]=(dC[d]||0)+1;});
-  const dTop=Object.entries(dC).sort((a,b)=>b[1]-a[1])[0]||['—',0];
-  const cC={};data.forEach(r=>{const c=avrGV(r,'Tipo de Cierre','Tipo Cierre');if(c)cC[c]=(cC[c]||0)+1;});
-  const cTop=Object.entries(cC).sort((a,b)=>b[1]-a[1])[0]||['—',0];
-  const iC={};data.forEach(r=>{const i=avrGV(r,'Instancia de Carga','Instancia');if(i)iC[i]=(iC[i]||0)+1;});
-  const iTop=Object.entries(iC).sort((a,b)=>b[1]-a[1])[0]||['—',0];
-  const rDM={};data.forEach(r=>{const rp=avrGV(r,'Responsable Carga','Responsable'),d=avrGD(r);if(rp){if(!rDM[rp])rDM[rp]=[];rDM[rp].push(d);}});
-  const rRows=Object.entries(rDM).map(([r,a])=>({resp:r,total:a.length,avg:a.reduce((x,y)=>x+y,0)/a.length,max:Math.max(...a),sob:a.filter(v=>v>u).length})).sort((a,b)=>b.total-a.total);
-  const mMap={};data.forEach(r=>{const m=avrGV(r,'Marca'),d=avrGD(r);if(m){if(!mMap[m])mMap[m]=[];mMap[m].push(d);}});
-  const mK=Object.keys(mMap).sort(),mA=mK.map(m=>{const a=mMap[m];return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;});
-  // Daily data for sparklines
-  const dlyMap={};data.forEach(r=>{const f=avrFR(r);if(!f)return;const k=avrTD2(f);if(!dlyMap[k])dlyMap[k]={n:0,dems:[]};dlyMap[k].n++;dlyMap[k].dems.push(avrGD(r));});
-  const dly=Object.entries(dlyMap).sort((a,b)=>a[0].localeCompare(b[0]));
-  const dlyTot=dly.map(([,d])=>d.n),dlyAvg=dly.map(([,d])=>d.dems.length?d.dems.reduce((a,b)=>a+b,0)/d.dems.length:0);
-  const dlySob=dly.map(([,d])=>d.dems.length?d.dems.filter(v=>v>u).length/d.dems.length*100:0),dlyMx=dly.map(([,d])=>d.dems.length?Math.max(...d.dems):0);
-  setSpark('sp-avr-total',dlyTot,'#3347ff');setSpark('sp-avr-sobre',dlySob,'#ef4444');setSpark('sp-avr-avg',dlyAvg,'#f59e0b');setSpark('sp-avr-max',dlyMx,'#ef4444');
-  // Compute previous month metrics for comparison
-  let avrPrevTot=null,avrPrevPs=null,avrPrevAvg=null,avrPrevMx=null;
-  {const dv3=document.getElementById('avr-desde').value;
-  if(dv3){const curFrom=new Date(dv3+'T00:00:00');
-    const prevEnd=new Date(curFrom.getFullYear(),curFrom.getMonth(),0);
-    const prevStart=new Date(prevEnd.getFullYear(),prevEnd.getMonth(),1);
-    const prevData=avrRaw.filter(r=>{
-      const m2=avrGV(r,'Marca'),i2=avrGV(r,'Instancia de Carga','Instancia'),re2=avrGV(r,'Responsable Carga','Responsable'),tp2=avrGV(r,'Tipo de Problema','Tipo Problema'),c2=avrGV(r,'Tipo de Cierre','Tipo Cierre');
-      if(!AVRF.marca.has('__all__')&&AVRF.marca.size>0&&!AVRF.marca.has(m2))return false;
-      if(!AVRF.inst.has('__all__')&&AVRF.inst.size>0&&!AVRF.inst.has(i2))return false;
-      if(!AVRF.resp.has('__all__')&&AVRF.resp.size>0&&!AVRF.resp.has(re2))return false;
-      if(!AVRF.tipo.has('__all__')&&AVRF.tipo.size>0&&!AVRF.tipo.has(tp2))return false;
-      if(!AVRF.cierre.has('__all__')&&AVRF.cierre.size>0&&!AVRF.cierre.has(c2))return false;
-      const f2=avrFR(r);if(!f2)return false;
-      return f2>=prevStart&&f2<=new Date(prevEnd.getFullYear(),prevEnd.getMonth(),prevEnd.getDate(),23,59,59);
-    });
-    if(prevData.length){avrPrevTot=prevData.length;const pd2=prevData.map(r=>avrGD(r)).filter(v=>v>=0);const ps2=pd2.filter(v=>v>u).length;avrPrevPs=pd2.length?(ps2/pd2.length)*100:0;avrPrevAvg=pd2.length?pd2.reduce((a,b)=>a+b,0)/pd2.length:0;avrPrevMx=pd2.length?Math.max(...pd2):0;}
-  }}
-  [[tot,avrPrevTot,'total'],[ps,avrPrevPs,'sobre'],[avg,avrPrevAvg,'avg'],[mx,avrPrevMx,'max']].forEach(([cur,prev,k])=>{const tr=momTrendInv(cur,prev);const el=document.getElementById('sp-avr-'+k+'-t');if(el){el.textContent=tr.txt;el.className=tr.cls;}});
-  // Update sidebar active filters
-  const dv=document.getElementById('avr-desde').value,hv=document.getElementById('avr-hasta').value;
-  if(dv&&hv)ST('sb-periodo',dv.split('-').reverse().join('/')+' - '+hv.split('-').reverse().join('/'));else ST('sb-periodo','Todos');
-  const mSel=AVRF.marca.has('__all__')?'Todas':AVRF.marca.size+' sel.';ST('sb-marca',mSel);
-  ST('avr-k-total',tot);ST('avr-k-total-s','reparadas en el período');
-  ST('avr-k-avg',avg.toFixed(1));ST('avr-k-max',mx);
-  ST('avr-k-sobre',ps.toFixed(1)+'%');ST('avr-k-sobre-s',sob+' unidades superaron '+u+' días');
-  const bs=document.getElementById('avr-b-sobre');bs.textContent=ps>40?'⚠ Alto':ps>20?'⚡ Medio':'✓ Bajo';bs.className='kbadge '+(ps>40?'bred':ps>20?'born':'bgrn');
-  const cs=document.getElementById('avr-ck-sobre');cs.style.setProperty('--kc',ps>40?'var(--red)':ps>20?'var(--orange)':'var(--green)');
-  ST('avr-k-grado',gTop[0]);ST('avr-k-grado-s',gTop[1]+' averías ('+avrPC(gTop[1],tot)+')');
-  ST('avr-k-tipo',dTop[0]);ST('avr-k-tipo-s',dTop[1]+' casos ('+avrPC(dTop[1],tot)+')');
-  ST('avr-k-inst-freq',iTop[0]);ST('avr-k-inst-freq-s',iTop[1]+' detecciones ('+avrPC(iTop[1],tot)+')');
-  // KPI: Marca Más Afectada (mayor cantidad de averías)
-  if(mK.length){const mTopIdx=mA.map((_,i)=>mMap[mK[i]].length).indexOf(Math.max(...mK.map((_,i)=>mMap[mK[i]].length)));ST('avr-k-resp',mK[mTopIdx]);ST('avr-k-resp-s',mMap[mK[mTopIdx]].length+' averías · prom. '+mA[mTopIdx].toFixed(1)+'d');}
-  else{ST('avr-k-resp','—');ST('avr-k-resp-s','Sin datos');}
-  const al=[];
-  if(ps>40)al.push({c:'var(--red)',i:'⚠',t:ps.toFixed(1)+'% con demora alta',s:rRows.filter(r=>r.sob/r.total>0.4).length+' responsables en nivel crítico'});
-  else if(ps>20)al.push({c:'var(--orange)',i:'⚡',t:ps.toFixed(1)+'% sobre el límite',s:'Nivel medio – revisar gestión de casos'});
-  else al.push({c:'var(--green)',i:'✓',t:ps.toFixed(1)+'% sobre límite',s:'Buen índice de resolución en el período'});
-  const rt=u>0?avg/u:0;al.push({c:rt>0.7?'var(--orange)':rt>0.4?'var(--blue)':'var(--green)',i:'⏱',t:'Demora prom.: '+avg.toFixed(1)+' días',s:'Representa el '+(rt*100).toFixed(0)+'% del límite de '+u+' días'});
-  if(rRows.length){const tp=rRows[0].total?((rRows[0].sob/rRows[0].total)*100):0;al.push({c:tp>40?'var(--red)':tp>20?'var(--orange)':'var(--blue)',i:'👤',t:avrSN(rRows[0].resp)+': '+rRows[0].total+' averías',s:'Mayor carga · '+tp.toFixed(1)+'% sobre límite'});}
-  else al.push({c:'var(--text-dim)',i:'👤',t:'Sin datos de responsable',s:'No hay info de responsables'});
-  if(mK.length){const mi=mA.indexOf(Math.max(...mA));al.push({c:mA[mi]>u?'var(--red)':mA[mi]>u*.6?'var(--orange)':'var(--green)',i:'🚗',t:mK[mi]+': '+mA[mi].toFixed(1)+' días prom.',s:'Marca con mayor demora promedio'});}
-  document.getElementById('avr-alerts').innerHTML=al.map(a=>`<div class="acard" style="--ac:${a.c}"><div class="aiw">${a.i}</div><div><div class="atitle">${a.t}</div><div class="asub">${a.s}</div></div></div>`).join('');
-  const{grid,lbl}=gc();Chart.defaults.color=lbl;Chart.defaults.borderColor=grid;
-  // ── Chart aggregations – use chartData (without chart-click filter) so ALL segments stay visible ──
-  const chGC={};chartData.forEach(r=>{const g=avrGV(r,'Grado de Complejidad','Grado');if(g)chGC[g]=(chGC[g]||0)+1;});
-  const chGSC={};Object.entries(chGC).forEach(([k,v])=>{const s=GS[k]||k;chGSC[s]=(chGSC[s]||0)+v;});
-  const chDC={};chartData.forEach(r=>{const d=avrGV(r,'Desc. del Problema','Desc del Problema','Descripcion');if(d)chDC[d]=(chDC[d]||0)+1;});
-  const chCC={};chartData.forEach(r=>{const c=avrGV(r,'Tipo de Cierre','Tipo Cierre');if(c)chCC[c]=(chCC[c]||0)+1;});
-  const chIM={};chartData.forEach(r=>{const i=avrGV(r,'Instancia de Carga','Instancia');if(i)chIM[i]=(chIM[i]||0)+1;});
-  const chRM={};chartData.forEach(r=>{const rp=avrGV(r,'Responsable Carga','Responsable');if(rp)chRM[rp]=(chRM[rp]||0)+1;});
-  const chMMap={};chartData.forEach(r=>{const m=avrGV(r,'Marca'),d=avrGD(r);if(m){if(!chMMap[m])chMMap[m]=[];chMMap[m].push(d);}});
-  const chMK=Object.keys(chMMap).sort();
-  const chMA=chMK.map(m=>{const a=chMMap[m];return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;});
-  const aveO=['AVE.1','AVE.2','AVE.3','AVE.4','AVE.5','AVE.6'],aveL=aveO.filter(g=>chGSC[g]);
-  avrDonut('avr-c-aveG',aveL,aveL.map(g=>chGSC[g]||0),aveL.map(g=>GC[g]),'grado');
-  const fO=['FALT.1','FALT.2','FALT.3'],fL=fO.filter(g=>chGSC[g]);
-  avrDonut('avr-c-faltG',fL,fL.map(g=>chGSC[g]||0),fL.map(g=>GC[g]),'grado');
-  const dS=Object.entries(chDC).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  avrBar('avr-c-tipo',dS.map(x=>x[0]),dS.map(x=>x[1]),{h:true,cls:['#3347ff'],lbl:true,clickKey:'tipo',opts:{plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:lbl}},y:{grid:{display:false},ticks:{font:{size:11},color:lbl}}}}});
-  avrBar('avr-c-dem',chMK,chMA.map(v=>+v.toFixed(1)),{cls:COLORS,multi:true,lbl:true,clickKey:'marca',opts:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:grid},ticks:{color:lbl}},x:{grid:{display:false},ticks:{color:lbl}}}}});
-  const cS=Object.entries(chCC).sort((a,b)=>b[1]-a[1]);
-  DC('avr-c-cierre');const ce=document.getElementById('avr-c-cierre');
-  if(ce){
-    const isFiltCierre=avrChartFilter.key==='cierre';
-    const cBg=COLORS.map((c,i)=>{const l=cS[i]?.[0];return isFiltCierre?(avrChartFilter.val===l?c+'cc':c+'22'):c+'cc';});
-    const cBd=COLORS.map((c,i)=>{const l=cS[i]?.[0];return isFiltCierre?(avrChartFilter.val===l?c:c+'22'):c;});
-    AC['avr-c-cierre']=new Chart(ce,{type:'pie',data:{labels:cS.map(x=>x[0]),datasets:[{data:cS.map(x=>x[1]),backgroundColor:cBg,borderColor:cBd,borderWidth:2,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:11,padding:10,font:{size:11},color:lbl}}},onClick(evt,els){if(!els.length)return;const l=cS[els[0].index][0];if(avrChartFilter.key==='cierre'&&avrChartFilter.val===l)avrClearChartFilter();else avrSetChartFilter('cierre',l);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});
-  }
-  const iS=Object.entries(chIM).sort((a,b)=>b[1]-a[1]);
-  avrBar('avr-c-inst',iS.map(x=>x[0]),iS.map(x=>x[1]),{h:true,cls:['#3b82f6'],lbl:true,clickKey:'inst',opts:{plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:lbl}},y:{grid:{display:false},ticks:{font:{size:11},color:lbl}}}}});
-  // ── Histórico mensual por instancia ──
-  const histI={};
-  chartData.forEach(r=>{
-    const f=avrFR(r);
-    const inst=avrGV(r,'Instancia de Carga','Instancia');
-    if(!f||!inst)return;
-    const k=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}`;
-    if(!histI[k]){histI[k]={lbl:f.toLocaleString('es-AR',{month:'short',year:'numeric'}).replace(/^\w/,c=>c.toUpperCase()),data:{}};}
-    histI[k].data[inst]=(histI[k].data[inst]||0)+1;
-  });
-  const histMonths=Object.keys(histI).sort();
-  DC('avr-c-inst-hist');const histEl=document.getElementById('avr-c-inst-hist');
-  if(histEl&&histMonths.length>0){
-    const allInst=[...new Set(Object.values(histI).flatMap(m=>Object.keys(m.data)))];
-    const hColors=['#3347ff','#1b2a9e','#6f7dff','#f59e0b','#22c55e','#06b6d4','#a5adff','#f97316'];
-    AC['avr-c-inst-hist']=new Chart(histEl,{type:'bar',data:{
-      labels:histMonths.map(k=>histI[k].lbl),
-      datasets:allInst.map((inst,i)=>({
-        label:inst,
-        data:histMonths.map(k=>histI[k].data[inst]||0),
-        backgroundColor:hColors[i%hColors.length]+'bb',
-        borderColor:hColors[i%hColors.length],
-        borderWidth:1
-      }))
-    },options:{responsive:true,maintainAspectRatio:false,
-      layout:{padding:{top:18}},
-      animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';const n=ch.data.labels.length;for(let i=0;i<n;i++){let total=0,topY=Infinity,barX=null;ch.data.datasets.forEach((ds,di)=>{const v=ds.data[i]||0;total+=v;if(v>0){const meta=ch.getDatasetMeta(di).data[i];if(meta){if(meta.y<topY)topY=meta.y;barX=meta.x;}}});if(total>0&&barX!==null)cx.fillText(total,barX,topY-3);}cx.restore();}},
-      plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10},color:lbl,padding:8}}},
-      scales:{
-        x:{stacked:true,grid:{color:grid},ticks:{color:lbl,font:{size:10}}},
-        y:{stacked:true,beginAtZero:true,grid:{color:grid},ticks:{color:lbl}}
-      },
-      onClick(evt,els){if(!els.length)return;const inst=allInst[els[0].datasetIndex];if(!inst)return;if(avrChartFilter.key==='inst'&&avrChartFilter.val===inst)avrClearChartFilter();else avrSetChartFilter('inst',inst);},
-      onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}
-    }});
-  }
-  const rS=Object.entries(chRM).sort((a,b)=>b[1]-a[1]);
-  avrBar('avr-c-resp',rS.map(x=>avrSN(x[0])),rS.map(x=>x[1]),{cls:COLORS,multi:true,lbl:true,clickKey:'resp',vals:rS.map(x=>x[0]),opts:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:grid},ticks:{color:lbl}},x:{grid:{display:false},ticks:{font:{size:11},color:lbl}}}}});
-  const mxMA=mA.length?Math.max(...mA):1;
-  document.getElementById('avr-t-marca').innerHTML=`<thead><tr><th>Marca</th><th>Averías</th><th>Demora Prom.</th><th>% Sobre Límite</th></tr></thead><tbody>${mK.map((m,i)=>{const a=mMap[m],sb=a.filter(v=>v>u).length,p=avrPN(sb,a.length);return`<tr><td><strong>${m}</strong></td><td style="font-weight:700;font-size:15px">${a.length}</td><td><div class="biw"><span style="font-weight:700;min-width:44px">${mA[i].toFixed(1)}d</span><div class="bbg"><div class="bfill" style="width:${mxMA?(mA[i]/mxMA*100):0}%;background:var(--orange)"></div></div></div></td><td><span class="pcel ${avrPC2(p)}">${p.toFixed(1)}%</span> <span style="color:var(--text-dim);font-size:12px">(${sb})</span></td></tr>`;}).join('')}</tbody>`;
-  const mxRA=rRows.length?Math.max(...rRows.map(r=>r.avg)):1;
-  document.getElementById('avr-t-resp').innerHTML=`<thead><tr><th>Responsable</th><th>Averías</th><th>Demora Prom.</th><th>% Sobre Límite</th><th>Máx.</th></tr></thead><tbody>${rRows.map(r=>{const p=avrPN(r.sob,r.total);return`<tr><td><strong>${r.resp}</strong></td><td style="font-weight:700;font-size:15px">${r.total}</td><td><div class="biw"><span style="font-weight:700;min-width:44px">${r.avg.toFixed(1)}d</span><div class="bbg"><div class="bfill" style="width:${mxRA?(r.avg/mxRA*100):0}%;background:var(--purple)"></div></div></div></td><td><span class="pcel ${avrPC2(p)}">${p.toFixed(1)}%</span></td><td style="font-weight:700">${r.max}d</td></tr>`;}).join('')}</tbody>`;
-  avrUpdateRankings(data,u);
+  const emp=document.getElementById('avr-empty'),dash=document.getElementById('avr-dash');if(!dash)return;
+  if(!avrRaw.length&&!avrActivas().length){emp.style.display='';dash.style.display='none';return;}
+  if(!document.getElementById('avr-desde').value)avrInit();
+  document.getElementById('avr-fbar').style.display='flex';
+  emp.style.display='none';dash.style.display='block';
+  const{ds,hs}=avrPeriodo();
+  const base=avrDatos(ds,hs);                       // sin filtro de gráfico: lo usan los gráficos
+  const data=avrFiltra(base,avrChartFilter);        // con filtro de gráfico: KPIs y tabla
+  const K=avrKpis(data);
+  ST('avr-per-lbl',avrDM(ds)+' al '+avrDM(hs)+'/'+hs.getFullYear());
+  // Avisos de datos faltantes
+  const av=[];
+  if(!base.hayAct)av.push('No hay reporte de averías activas cargado: se muestran solo las reparadas. Cargalo con “Cargar reportes”.');
+  else if(!base.actInst)av.push('El reporte de averías activas guardado no trae la Instancia de Carga, así que las activas no se cuentan. Volvé a cargar el reporte de activas con “Cargar reportes”.');
+  if(!base.hayMov)av.push('Todavía no hay movimientos cargados: sin ellos no se cuentan los autos arribados.');
+  const ae=document.getElementById('avr-aviso');ae.hidden=!av.length;ae.innerHTML=av.map(avrEsc).join('<br>');
+  // KPIs
+  ST('avr-k-arr',K.arr);ST('avr-k-arr-s','internos únicos con arribo');
+  ST('avr-k-ava',K.nA);ST('avr-k-ava-s','en '+K.autosA+' autos distintos');
+  ST('avr-k-pct',K.pct==null?'—':avrN1(K.pct)+' %');ST('avr-k-pct-s',K.conAv+' de '+K.arr+' arribados');
+  ST('avr-k-est',K.nE);ST('avr-k-est-s','en '+K.autosE+' autos · '+(K.pctE==null?'—':avrN1(K.pctE)+' %')+' del total de averías');
+  ST('avr-k-ar',K.act+' / '+K.rep);ST('avr-k-ar-s',K.tot+' averías cargadas en el período');
+  ST('avr-k-drep',avrN1(K.dRep));ST('avr-k-dab',avrN1(K.dAb));
+  const nota=document.getElementById('avr-nota');
+  nota.textContent=K.fuera?(K.fuera+(K.fuera===1?' avería':' averías')+' de arribo ('+K.fueraAutos+(K.fueraAutos===1?' auto':' autos')+') no tienen arribo registrado en el período: cuentan en el total de averías de arribo pero no en el %.'):'';
+  nota.hidden=!K.fuera;
+  // ── Gráficos (base sin el filtro de gráfico) ──
+  const B=base,{grid,lbl}=gc();Chart.defaults.color=lbl;Chart.defaults.borderColor=grid;
+  const cnt=(l,f)=>l.reduce((n,x)=>n+(f(x)?1:0),0);
+  // 1) Por instancia: activas vs reparadas
+  const insts=AVR_INST.concat([...new Set(B.av.map(a=>a.inst))].filter(i=>i&&!AVR_INST.includes(i)));
+  avrMk('avr-c-inst',insts.map(i=>AVR_INST_L[i]||i),[
+    {label:'Activas',color:AVR_COL.act,data:insts.map(i=>cnt(B.av,a=>a.inst===i&&a.est==='Activa'))},
+    {label:'Reparadas',color:AVR_COL.rep,data:insts.map(i=>cnt(B.av,a=>a.inst===i&&a.est==='Reparada'))}
+  ],{key:'inst',vals:insts,stacked:true,chip:v=>'Instancia: '+(AVR_INST_L[v]||v)});
+  // 2) % de arribados con avería de arribo por marca
+  const autosA=new Set(B.av.filter(a=>a.inst==='Arribo').map(a=>a.interno));
+  const marcas=AVR_MARCAS.filter(m=>B.arr.some(x=>x.marca===m));
+  const mCon=marcas.map(m=>cnt(B.arr,x=>x.marca===m&&autosA.has(x.interno))),mTot=marcas.map(m=>cnt(B.arr,x=>x.marca===m));
+  const mPct=marcas.map((m,i)=>mTot[i]?mCon[i]/mTot[i]*100:0);
+  avrMk('avr-c-marca',marcas.map(m=>AVR_MARCA_L[m]||m),[
+    {label:'Con avería de arribo',color:AVR_COL.avA,data:mCon},
+    {label:'Sin avería de arribo',color:AVR_COL.sin,data:mCon.map((c,i)=>mTot[i]-c)}
+  ],{key:'marca',vals:marcas,stacked:true,lbl:i=>avrN1(mPct[i])+' %',chip:v=>'Marca: '+(AVR_MARCA_L[v]||v),
+    tip:(i,di,v)=>' '+v+' autos ('+avrN1(mTot[i]?v/mTot[i]*100:0)+' %) de '+mTot[i]+' arribados'});
+  // 3) Por tipo: Arribo vs Estadía
+  avrMk('avr-c-grupo',AVR_GRUPOS,[
+    {label:'Arribo',color:AVR_COL.avA,data:AVR_GRUPOS.map(g=>cnt(B.av,a=>a.grupo===g&&a.inst==='Arribo'))},
+    {label:'Estadía',color:AVR_COL.avE,data:AVR_GRUPOS.map(g=>cnt(B.av,a=>a.grupo===g&&a.inst==='Estadia'))}
+  ],{key:'grupo',h:true,chip:v=>'Tipo: '+v});
+  // 4) Por grado AVE.1–AVE.6
+  avrMk('avr-c-grado',AVR_GRADOS.map(g=>[g,AVR_GRADO_L[g]]),[
+    {label:'Averías',colors:AVR_GRADOS.map(g=>GC[g]),data:AVR_GRADOS.map(g=>cnt(B.av,a=>a.grado===g))}
+  ],{key:'grado',vals:AVR_GRADOS,chip:v=>'Grado: '+v+' '+AVR_GRADO_L[v]});
+  // 5) Por semana (lunes a domingo)
+  const sems=[];for(let d=new Date(avrSem(ds)+'T00:00:00');d<=hs;d.setDate(d.getDate()+7))sems.push(avrTD2(d));
+  const semL=sems.map(s=>{const a=new Date(s+'T00:00:00'),b=new Date(a);b.setDate(b.getDate()+6);return avrDM(a)+' – '+avrDM(b);});
+  avrMk('avr-c-sem',semL,[
+    {label:'Autos arribados',color:AVR_COL.arr,data:sems.map(s=>cnt(B.arr,x=>avrSem(x.fe)===s))},
+    {label:'Averías de arribo',color:AVR_COL.avA,data:sems.map(s=>cnt(B.av,a=>a.inst==='Arribo'&&avrSem(a.fc)===s))},
+    {label:'Averías de estadía',color:AVR_COL.avE,data:sems.map(s=>cnt(B.av,a=>a.inst==='Estadia'&&avrSem(a.fc)===s))}
+  ],{key:'semana',vals:sems,chip:v=>'Semana del '+avrDM(new Date(v+'T00:00:00'))});
+  // 6) Top 12 modelos por averías
+  const mc={};B.av.forEach(a=>{if(a.modelo)mc[a.modelo]=(mc[a.modelo]||0)+1;});
+  const mods=Object.entries(mc).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);
+  const modArr=mods.map(m=>cnt(B.arr,x=>x.modelo===m)),modCon=mods.map(m=>cnt(B.arr,x=>x.modelo===m&&autosA.has(x.interno)));
+  avrMk('avr-c-mod',mods.map(m=>m+' ('+mc[m]+')'),[
+    {label:'Autos arribados',color:AVR_COL.arr,data:modArr},
+    {label:'Autos con avería de arribo',color:AVR_COL.avA,data:modCon}
+  ],{key:'modelo',vals:mods,h:true,chip:v=>'Modelo: '+v,
+    lbl:(i,di,v)=>di===1?v+' · '+(modArr[i]?avrN1(v/modArr[i]*100)+' %':'—'):v,
+    tip:(i,di,v)=>' '+(di===1?'Con avería de arribo: '+v+(modArr[i]?' ('+avrN1(v/modArr[i]*100)+' %)':''):'Arribados: '+v)});
+  // 7) Tabla por descripción del problema (datos filtrados + filtro propio de instancia)
+  const tl=avrTablaInst?data.av.filter(a=>a.inst===avrTablaInst):data.av;
+  const dm={};tl.forEach(a=>{const k=a.desc||'(sin descripción)';const o=dm[k]=dm[k]||{t:0,a:0,r:0};o.t++;if(a.est==='Activa')o.a++;else o.r++;});
+  const dr=Object.entries(dm).sort((a,b)=>b[1].t-a[1].t);
+  document.getElementById('avr-t-desc').innerHTML=`<thead><tr><th>Descripción del problema</th><th>Tipo</th><th>Total</th><th>Activas</th><th>Reparadas</th><th>% del total</th></tr></thead><tbody>${dr.length?dr.map(([d,o])=>`<tr><td><strong>${avrEsc(d)}</strong></td><td style="color:var(--text-dim)">${avrGrupo(d)}</td><td style="font-weight:700">${o.t}</td><td>${o.a}</td><td>${o.r}</td><td>${avrN1(o.t/tl.length*100)} %</td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">Sin averías en el período</td></tr>'}</tbody>`;
 }
-function avrUpdateRankings(data,u){
-  // ── Top 5 modelos con más averías ──
-  const modMap={};
-  data.forEach(r=>{
-    const mod=avrGV(r,'Modelo','Desc. Modelo') || avrGV(r,'modelo');
-    const marca=avrGV(r,'Marca');
-    const key=(marca&&mod)?marca+' '+mod:mod||marca||'Sin modelo';
-    if(key)modMap[key]=(modMap[key]||0)+1;
-  });
-  const top5mod=Object.entries(modMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const maxMod=top5mod.length?top5mod[0][1]:1;
-  document.getElementById('avr-top-modelos').innerHTML=top5mod.length?top5mod.map(([mod,cnt],i)=>{
-    const pct=Math.round(cnt/maxMod*100);
-    const medals=['🥇','🥈','🥉','4️⃣','5️⃣'];
-    return`<div style="margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px">
-        <span style="font-size:12px;font-weight:600">${medals[i]} ${mod}</span>
-        <span style="font-size:13px;font-weight:800;color:var(--accent)">${cnt}</span>
-      </div>
-      <div style="background:var(--border);border-radius:3px;height:4px;overflow:hidden">
-        <div style="height:100%;width:${pct}%;background:var(--accent);border-radius:3px;transition:width .4s"></div>
-      </div>
-    </div>`;
-  }).join(''):'<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Sin datos de modelo</div>';
-  // ── Top 5 unidades con mayor demora ──
-  const unitMap={};
-  data.forEach(r=>{
-    const dom=avrGV(r,'Dominio','Interno','N° Interno');
-    const marca=avrGV(r,'Marca'),mod=avrGV(r,'Modelo','Desc. Modelo');
-    const d=avrGD(r);
-    const key=dom||'—';
-    if(!unitMap[key]||d>unitMap[key].dias)unitMap[key]={key,marca,mod,dias:d};
-  });
-  const top5dem=Object.values(unitMap).filter(x=>x.dias>0).sort((a,b)=>b.dias-a.dias).slice(0,5);
-  const maxDem=top5dem.length?top5dem[0].dias:1;
-  document.getElementById('avr-top-demora').innerHTML=top5dem.length?top5dem.map(({key,marca,mod,dias},i)=>{
-    const pct=Math.round(dias/maxDem*100);
-    const cls=dias>u?'var(--red)':dias>u*.6?'var(--orange)':'var(--green)';
-    const medals=['🥇','🥈','🥉','4️⃣','5️⃣'];
-    return`<div style="margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px">
-        <span style="font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis">${medals[i]} ${key} <span style="font-weight:400;color:var(--text-dim)">${marca||''}</span></span>
-        <span style="font-size:13px;font-weight:800;color:${cls};white-space:nowrap;margin-left:6px">${dias}d</span>
-      </div>
-      <div style="background:var(--border);border-radius:3px;height:4px;overflow:hidden">
-        <div style="height:100%;width:${pct}%;background:${cls};border-radius:3px;transition:width .4s"></div>
-      </div>
-    </div>`;
-  }).join(''):'<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Sin datos de demora</div>';
-}
-function avrDonut(id,labels,data,colors,clickKey){
+// Gráfico de barras con click para filtrar. o: {key, vals, stacked, h, lbl(i,di,v), tip(i,di,v), chip(v)}
+function avrMk(id,labels,datasets,o){
   DC(id);const el=document.getElementById(id);if(!el)return;
-  if(!labels.length){const ctx=el.getContext('2d');ctx.clearRect(0,0,el.width,el.height);const{lbl}=gc();ctx.fillStyle=lbl;ctx.font='12px Inter';ctx.textAlign='center';ctx.fillText('Sin datos',el.width/2,el.height/2);return;}
-  const isFiltered=!!(clickKey&&avrChartFilter.key===clickKey);
-  const bgColors=colors.map((c,i)=>isFiltered?(avrChartFilter.val===labels[i]?c+'cc':c+'25'):c+'cc');
-  const bdColors=colors.map((c,i)=>isFiltered?(avrChartFilter.val===labels[i]?c:c+'25'):c);
-  const bdWidths=labels.map(l=>isFiltered&&avrChartFilter.val===l?3:2);
-  const clickOpts=clickKey?{onClick(evt,els){if(!els.length)return;const l=labels[els[0].index];if(avrChartFilter.key===clickKey&&avrChartFilter.val===l)avrClearChartFilter();else avrSetChartFilter(clickKey,l);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}:{};
-  AC[id]=new Chart(el,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:bgColors,borderColor:bdColors,borderWidth:bdWidths,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'right',labels:{boxWidth:10,padding:8,font:{size:11}}},tooltip:{callbacks:{label:ctx=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0);return` ${ctx.raw} (${t?(ctx.raw/t*100).toFixed(1):0}%)`;}}}},...clickOpts}});
-}
-function avrBar(id,labels,data,cfg={}){
-  DC(id);const el=document.getElementById(id);if(!el)return;
-  const colors=cfg.multi?data.map((_,i)=>COLORS[i%COLORS.length]):(cfg.cls||[COLORS[0]]);
-  const clickKey=cfg.clickKey||null;
-  const vals=cfg.vals||labels; // actual filter values (may differ from display labels)
-  const isFiltered=!!(clickKey&&avrChartFilter.key===clickKey);
-  const bgColors=colors.map((c,i)=>{
-    const v=vals[i];
-    if(!isFiltered)return c+'cc';
-    return avrChartFilter.val===v?c+'dd':c+'22';
-  });
-  const bdColors=colors.map((c,i)=>{
-    const v=vals[i];
-    if(!isFiltered)return c;
-    return avrChartFilter.val===v?c:c+'22';
-  });
-  const clickOpts=clickKey?{onClick(evt,els){if(!els.length)return;const v=vals[els[0].index];if(avrChartFilter.key===clickKey&&avrChartFilter.val===v)avrClearChartFilter();else avrSetChartFilter(clickKey,v);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}:{};
-  AC[id]=new Chart(el,{type:'bar',data:{labels,datasets:[{data,backgroundColor:bgColors,borderColor:bdColors,borderWidth:1,borderRadius:6}]},options:{indexAxis:cfg.h?'y':'x',responsive:true,maintainAspectRatio:false,layout:{padding:cfg.h?{right:34}:{top:18}},...(cfg.opts||{}),...clickOpts},plugins:cfg.lbl?[{id:'dl',afterDatasetsDraw(chart){const{ctx:c}=chart;c.save();chart.data.datasets.forEach((ds,di)=>{chart.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(v==null)return;c.fillStyle=gc().lbl;c.font='600 11px Inter';c.textBaseline='middle';if(cfg.h){c.textAlign='left';c.fillText(v,bar.x+5,bar.y);}else{c.textAlign='center';c.fillText(v,bar.x,bar.y-8);}});});c.restore();}}]:[]});
+  const{grid,lbl}=gc(),key=o.key,vals=o.vals||labels,f=avrChartFilter.key===key?avrChartFilter.val:null,h=!!o.h;
+  datasets.forEach(ds=>{const cs=ds.colors||vals.map(()=>ds.color);ds.backgroundColor=cs.map((c,i)=>f==null||vals[i]===f?c+'cc':c+'26');ds.borderColor=cs.map((c,i)=>f==null||vals[i]===f?c:c+'26');ds.borderWidth=1;ds.borderRadius=4;delete ds.color;delete ds.colors;});
+  const draw=(ctx,b,t)=>{if(h){ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,b.x+4,b.y);}else{ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(t,b.x,b.y-3);}};
+  AC[id]=new Chart(el,{type:'bar',data:{labels,datasets},options:{indexAxis:h?'y':'x',responsive:true,maintainAspectRatio:false,layout:{padding:h?{right:70}:{top:20}},
+    plugins:{legend:{display:datasets.length>1,position:'bottom',labels:{boxWidth:10,padding:10,font:{size:11},color:lbl}},
+      tooltip:o.tip?{callbacks:{label:c=>o.tip(c.dataIndex,c.datasetIndex,c.raw)}}:{}},
+    scales:{x:{stacked:!!o.stacked,beginAtZero:true,grid:{color:h?grid:'transparent'},ticks:{color:lbl,font:{size:11}}},y:{stacked:!!o.stacked,beginAtZero:true,grid:{color:h?'transparent':grid},ticks:{color:lbl,font:{size:11}}}},
+    // Se difiere: el recálculo destruye este mismo gráfico y Chart.js todavía está procesando el click
+    onClick(evt,els){if(!els.length)return;const v=vals[els[0].index];setTimeout(()=>{if(avrChartFilter.key===key&&avrChartFilter.val===v)avrClearChartFilter();else avrSetChartFilter(key,v,o.chip?o.chip(v):v);},0);},
+    onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}},
+    plugins:[{id:'avrLbl',afterDatasetsDraw(ch){const{ctx}=ch;ctx.save();ctx.fillStyle=gc().lbl;ctx.font='600 11px Inter';
+      ch.data.labels.forEach((_,i)=>{
+        if(o.stacked){let tot=0,top=null;ch.data.datasets.forEach((ds,di)=>{const m=ch.getDatasetMeta(di);if(!ch.isDatasetVisible(di))return;tot+=+ds.data[i]||0;const b=m.data[i];if(b&&(top==null||(h?b.x>top.x:b.y<top.y)))top=b;});
+          if(top&&tot>0)draw(ctx,top,o.lbl?o.lbl(i,null,tot):tot);}
+        else ch.data.datasets.forEach((ds,di)=>{if(!ch.isDatasetVisible(di))return;const b=ch.getDatasetMeta(di).data[i],v=ds.data[i];if(b&&v>0)draw(ctx,b,o.lbl?o.lbl(i,di,v):v);});
+      });ctx.restore();}}]});
 }
 
 // ══════════ ALISTAJE ══════════
@@ -2927,11 +2760,6 @@ function aliTK(id,v){const e=document.getElementById(id);if(e){if(v)e.removeAttr
 function aliSetAllK(v){['total','rend','tiempo','dias','cv','lider','avgop','capd'].forEach(id=>{const cb=document.getElementById('vk-'+id);if(cb)cb.checked=v;aliTK('ali-ck-'+id,v);});}
 function aliToggleKpiMenu(e){e.stopPropagation();document.getElementById('ali-kpi-menu').classList.toggle('open');}
 document.addEventListener('click',e=>{const m=document.getElementById('ali-kpi-menu');if(m&&!m.parentElement.contains(e.target))m.classList.remove('open');});
-// ── Averías KPI config ──
-function avrTK(id,v){const e=document.getElementById(id);if(e){if(v)e.removeAttribute('hidden-kpi');else e.setAttribute('hidden-kpi','');}}
-function avrSetAllK(v){['total','sobre','avg','max','grado','tipo','cierre','resp'].forEach(id=>{const cb=document.getElementById('avk-'+id);if(cb)cb.checked=v;avrTK('avr-ck-'+id,v);});}
-function avrToggleKpiMenu(e){e.stopPropagation();document.getElementById('avr-kpi-menu').classList.toggle('open');}
-document.addEventListener('click',e=>{const m=document.getElementById('avr-kpi-menu');if(m&&!m.parentElement.contains(e.target))m.classList.remove('open');});
 // ── Movimientos KPI config ──
 function movTK(id,v){const e=document.getElementById(id);if(e){if(v)e.removeAttribute('hidden-kpi');else e.setAttribute('hidden-kpi','');}}
 function movSetAllK(v){['total','unidades','0km','usados','traslados'].forEach(id=>{const cb=document.getElementById('mvk-'+id);if(cb)cb.checked=v;movTK('mov-ck-'+id,v);});}
@@ -3874,6 +3702,7 @@ async function loadSheet(key) {
       catch (e) { console.warn('[mov] acumulado diario no disponible', e); }
       movProcess(rows);
       mvdProcess(rows);
+      avrRecalc(); // el Análisis de Averías cruza con los arribos
     } else if (key === 'stk') {
       stkProcess(parsed.data);
     } else if (key === 'hist') {
@@ -6056,26 +5885,12 @@ function rdAlistaje(ymd){
   return{hayDatos:true,total:rows.length,cap,ops,capTeorica:ops.length*cap};
 }
 
-// ── AVERÍAS: la planilla trae el histórico completo de reparadas (con su fecha de cierre
-// en "Fecha Ultimo Estado"), así que no hace falta guardar nada entre visitas: se cuenta
-// directamente cuántas estaban cerradas hasta la fecha del informe y hasta el día anterior,
-// y se resta. Ej.: 2450 acumuladas al día del informe − 2440 acumuladas al día anterior = 10 reparadas ese día.
-function rdAveriasDiaAnterior(ymd){const[y,m,d]=ymd.split('-').map(Number);const dt=new Date(y,m-1,d);dt.setDate(dt.getDate()-1);return rdYMD(dt);}
-function rdAveriasAcumHasta(ymd){
-  const[y,m,d]=ymd.split('-').map(Number);
-  const limite=new Date(y,m-1,d,23,59,59,999);
-  return avrRaw.filter(r=>{
-    if(!avrGV(r,'Tipo de Cierre','Tipo Cierre'))return false; // solo cerradas/reparadas
-    const f=avrPD(avrGV(r,'Fecha Ultimo Estado'));
-    return f&&f<=limite;
-  }).length;
-}
+// ── AVERÍAS: mismos indicadores que Averías › Análisis, del 1° del mes hasta la fecha del informe
 function rdAverias(ymd){
-  if(typeof avrRaw==='undefined'||!avrRaw.length)return{hayDatos:false};
-  const totalCerradas=rdAveriasAcumHasta(ymd);
-  const totalCerradasAyer=rdAveriasAcumHasta(rdAveriasDiaAnterior(ymd));
-  const activas=avrRaw.length-avrRaw.filter(r=>avrGV(r,'Tipo de Cierre','Tipo Cierre')).length;
-  return{hayDatos:true,totalCerradas,activas,reparadasDelDia:totalCerradas-totalCerradasAyer};
+  const[y,m,d]=ymd.split('-').map(Number);
+  const B=avrDatos(new Date(y,m-1,1),new Date(y,m-1,d,23,59,59));
+  if(!B.av.length&&!B.arr.length)return{hayDatos:false};
+  return{hayDatos:true,K:avrKpis(B),actOk:B.hayAct&&B.actInst,hayMov:B.hayMov};
 }
 
 // Movimientos del día (vista Diaria, solo 0km, por Fecha de Pedido): traslados e ingresos (arribos).
@@ -6219,11 +6034,23 @@ function generarResumenDiario(){
   const avr=rdAverias(ymd);
   if(!avr.hayDatos)infoBox('Sin datos cargados en el dashboard.');
   else{
+    const K=avr.K,per='01/'+ymd.split('-')[1]+' al '+dCorta;
     kpiRow([
-      {value:avr.reparadasDelDia,label:'Reparadas',sub:dCorta+' · vs. día anterior',color:[239,68,68]},
-      {value:avr.totalCerradas,label:'Total histórico',sub:'acumulado a este corte',color:[139,92,246]},
-      {value:avr.activas,label:'Activas sin cierre',sub:'pendientes',color:[245,158,11]}
+      {value:K.arr,label:'Autos arribados',sub:per,color:[59,130,246]},
+      {value:K.nA,label:'Averías de arribo',sub:'en '+K.autosA+' autos',color:[239,68,68]},
+      {value:K.pct==null?'—':avrN1(K.pct)+' %',label:'Arribados con avería de arribo',sub:K.conAv+' de '+K.arr+' arribados',color:[239,68,68]},
+      {value:K.nE,label:'Averías de estadía',sub:'en '+K.autosE+' autos · '+(K.pctE==null?'—':avrN1(K.pctE)+' %')+' del total',color:[139,92,246]}
     ]);
+    kpiRow([
+      {value:K.act+' / '+K.rep,label:'Activas / reparadas',sub:K.tot+' averías cargadas en el período',color:[245,158,11]},
+      {value:avrN1(K.dRep),label:'Días prom. de reparación',sub:'carga a último estado · reparadas',color:[34,197,94]},
+      {value:avrN1(K.dAb),label:'Días prom. abiertas',sub:'carga a hoy · activas',color:[245,158,11]}
+    ]);
+    const notas=[];
+    if(K.fuera)notas.push(K.fuera+' averías de arribo sin arribo registrado en el período: cuentan en el total pero no en el %.');
+    if(!avr.actOk)notas.push('Sin reporte de averías activas con Instancia de Carga: solo se cuentan las reparadas.');
+    if(!avr.hayMov)notas.push('Sin movimientos cargados: no se cuentan los autos arribados.');
+    if(notas.length)infoBox(notas.join(' '));
   }
 
   // ── MOVIMIENTOS ──
@@ -6816,7 +6643,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   const COM = ['Patentado', 'Facturado', 'Reservado', 'Sin operación'];
   const COMCL = { 'Patentado': 'ag-r', 'Facturado': 'ag-a', 'Reservado': 'ag-v', 'Sin operación': 'ag-n' };
   const COMDOT = { 'Patentado': 'ag-dr', 'Facturado': 'ag-da', 'Reservado': 'ag-dv', 'Sin operación': 'ag-dn' };
-  const MAPA = { marca: 'marca', interno: 'interno', chasis: 'chasis', modelo: 'modelo', color: 'color', fechadecarga: 'fcarga', descdelproblema: 'desc', gradodecomplejidad: 'grado', zonadelvehiculo: 'zona', observaciones: 'obs', ultimoestado: 'est', ultimaubicacion: 'ubic', dique: 'dique', fila: 'fila', columna: 'col', fecharecepcion: 'frecep', demoraendias: 'demora', fechafactura: 'ffact', vendedor: 'vend', reservado: 'reserv', dominio: 'dominio', fechadedominio: 'fdom' };
+  const MAPA = { marca: 'marca', interno: 'interno', chasis: 'chasis', modelo: 'modelo', color: 'color', fechadecarga: 'fcarga', descdelproblema: 'desc', gradodecomplejidad: 'grado', instanciadecarga: 'inst', zonadelvehiculo: 'zona', observaciones: 'obs', ultimoestado: 'est', ultimaubicacion: 'ubic', dique: 'dique', fila: 'fila', columna: 'col', fecharecepcion: 'frecep', demoraendias: 'demora', fechafactura: 'ffact', vendedor: 'vend', reservado: 'reserv', dominio: 'dominio', fechadedominio: 'fdom' };
   const norm = h => String(h || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
@@ -6857,7 +6684,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       lsSet('avrGestion', G);
       compartido = true;
     } catch (e) { compartido = false; }
-    armar(); render();
+    armar(); render(); avisarAnalisis();
   }
 
   // ── ingreso desde "Cargar reportes" ──
@@ -6866,6 +6693,9 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     if (iE < 0 || !rows.length) return false;
     return rows.filter(r => /reparada/i.test(r[iE] || '')).length < rows.length / 2;
   };
+  // Filas del reporte de activas para Averías › Análisis (app.js). Avisa al Análisis cuando cambian.
+  window.avaRowsAll = () => (AVA && AVA.rows) || [];
+  const avisarAnalisis = () => { if (typeof window.avrRecalc === 'function') window.avrRecalc(); };
   window.avaIngest = async function (head, rows) {
     const ix = {};
     head.forEach((h, i) => { const k = MAPA[norm(h)]; if (k && !(k in ix)) ix[k] = i; });
@@ -6879,7 +6709,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const completo = rows => !!rows && rows.length > 0 && ['dominio', 'ffact', 'reserv'].every(k => k in rows[0]);
     AVA = { at: ahora, rows: data, prev, cambios: completo(data) && completo(old && old.rows) ? registrarCambios(old, data, ahora) : (old && old.cambios) || {} };
     lsSet('ava_data', AVA);
-    armar(); poblar(); render();
+    armar(); poblar(); render(); avisarAnalisis();
     try {
       const j = await gsPost({ action: 'snapshot', snapshot: { ava: AVA, at: AVA.at, by: nombre() } });
       compartido = !(j && j.ok === false);
@@ -7029,6 +6859,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     $('agv-ges').setAttribute('aria-pressed', g); $('agv-avr').setAttribute('aria-pressed', !g);
     try { localStorage.setItem('avr_vista', v); } catch (e) { }
     if (g) { vizPrev.w = {}; vizPrev.n = {}; vizPrev.fresh = true; armar(); render(); }
+    else avisarAnalisis();
   }
   $('agv-ges').onclick = () => setView('ges');
   $('agv-avr').onclick = () => setView('avr');
