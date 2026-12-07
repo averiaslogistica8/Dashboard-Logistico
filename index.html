@@ -1355,26 +1355,28 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
         </div>
         <div class="avr-nota" id="avr-nota" hidden></div>
 
+        <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Causas principales <em>Pareto por descripción del problema</em></div>
+        <div class="cc" style="margin-bottom:14px">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><select id="avr-t-inst" aria-label="Instancia de carga" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px;font-family:inherit" onchange="avrTablaInst=this.value;avrRecalc()"><option value="">Todas las instancias</option><option value="Arribo">Arribo</option><option value="Estadia">Estadía</option><option value="Retornos y Egresos">Retornos y Egresos</option><option value="Entrega">Entrega</option></select></div>
+          <div style="position:relative;height:320px"><canvas id="avr-c-pareto" aria-label="Pareto de averías por descripción del problema"></canvas></div>
+        </div>
+
         <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Instancia y marca <em>Tocá una barra para filtrar</em></div>
         <div class="crow c2">
           <div class="cc"><div class="ctitle">Averías por instancia · activas vs reparadas</div><div class="ch260"><canvas id="avr-c-inst"></canvas></div></div>
           <div class="cc"><div class="ctitle">% de arribados con avería de arribo por marca</div><div class="ch260"><canvas id="avr-c-marca"></canvas></div></div>
         </div>
+        <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Modelos <em>Top 12 por cantidad de averías</em></div>
+        <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados y autos con avería de arribo</div><div style="position:relative;height:460px"><canvas id="avr-c-mod"></canvas></div></div>
+        <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Por semana de arribo <em>Lunes a domingo</em></div>
+        <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados, averías de arribo y de estadía</div><div class="ch300"><canvas id="avr-c-sem"></canvas></div></div>
         <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Tipo y grado</div>
         <div class="crow c2">
           <div class="cc"><div class="ctitle">Averías por tipo · arribo vs estadía</div><div class="ch300"><canvas id="avr-c-grupo"></canvas></div></div>
           <div class="cc"><div class="ctitle">Averías por grado</div><div class="ch300"><canvas id="avr-c-grado"></canvas></div></div>
         </div>
-        <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Por semana de arribo <em>Lunes a domingo</em></div>
-        <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados, averías de arribo y de estadía</div><div class="ch300"><canvas id="avr-c-sem"></canvas></div></div>
-        <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Modelos <em>Top 12 por cantidad de averías</em></div>
-        <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados y autos con avería de arribo</div><div style="position:relative;height:460px"><canvas id="avr-c-mod"></canvas></div></div>
-        <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Por descripción del problema <em>Pareto</em></div>
-        <div class="cc" style="margin-bottom:28px">
-          <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><select id="avr-t-inst" aria-label="Instancia de carga" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px;font-family:inherit" onchange="avrTablaInst=this.value;avrRecalc()"><option value="">Todas las instancias</option><option value="Arribo">Arribo</option><option value="Estadia">Estadía</option><option value="Retornos y Egresos">Retornos y Egresos</option><option value="Entrega">Entrega</option></select></div>
-          <div style="position:relative;height:320px;margin-bottom:18px"><canvas id="avr-c-pareto" aria-label="Pareto de averías por descripción del problema"></canvas></div>
-          <div class="twrap"><table id="avr-t-desc"></table></div>
-        </div>
+        <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle por descripción del problema <em>Sigue la instancia elegida en el Pareto</em></div>
+        <div class="cc" style="margin-bottom:28px"><div class="twrap"><table id="avr-t-desc"></table></div></div>
       </div>
     </div>
   </div>
@@ -1441,6 +1443,19 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
               </div>
             </div>
 
+            <!-- Acumulado: período actual vs anterior, alineado por día con actividad -->
+            <div class="stitle"><span class="sdot" style="background:var(--accent)"></span>Acumulado vs Período Anterior <em>(alineado por día con actividad)</em></div>
+            <div class="cc" style="margin-bottom:14px">
+              <div class="ctitle">Alistajes acumulados por día con actividad <span id="ali-cum-periodo-lbl" style="color:var(--text-dim);font-weight:400"></span></div>
+              <div class="ch300"><canvas id="ali-c-cum-line"></canvas></div>
+              <div class="cstats">
+                <div class="cstat"><div class="cstat-lbl">Acumulado actual</div><div class="cstat-val" id="ali-cum-cur">—</div></div>
+                <div class="cstat"><div class="cstat-lbl">Acum. período anterior (mismo día)</div><div class="cstat-val" id="ali-cum-prev">—</div></div>
+                <div class="cstat"><div class="cstat-lbl">Diferencia</div><div class="cstat-val" id="ali-cum-diff">—</div></div>
+                <div class="cstat"><div class="cstat-lbl">Período anterior comparado</div><div class="cstat-val" style="font-size:12px" id="ali-cum-periodo">—</div></div>
+              </div>
+            </div>
+
             <!-- KPIs Operativos -->
             <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>KPIs Operativos <em>Gestión diaria</em></div>
             <div class="kgrid4">
@@ -1476,19 +1491,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
                   <div class="cstat"><div class="cstat-lbl">Mínimo</div><div class="cstat-val red" id="ali-cs-mind">—</div><div class="cstat-sub" id="ali-cs-mind-d"></div></div>
                   <div class="cstat"><div class="cstat-lbl">Total Días</div><div class="cstat-val" id="ali-cs-totd">—</div></div>
                 </div>
-              </div>
-            </div>
-
-            <!-- Acumulado: período actual vs anterior, alineado por día con actividad -->
-            <div class="stitle"><span class="sdot" style="background:var(--accent)"></span>Acumulado vs Período Anterior <em>(alineado por día con actividad)</em></div>
-            <div class="cc" style="margin-bottom:14px">
-              <div class="ctitle">Alistajes acumulados por día con actividad <span id="ali-cum-periodo-lbl" style="color:var(--text-dim);font-weight:400"></span></div>
-              <div class="ch300"><canvas id="ali-c-cum-line"></canvas></div>
-              <div class="cstats">
-                <div class="cstat"><div class="cstat-lbl">Acumulado actual</div><div class="cstat-val" id="ali-cum-cur">—</div></div>
-                <div class="cstat"><div class="cstat-lbl">Acum. período anterior (mismo día)</div><div class="cstat-val" id="ali-cum-prev">—</div></div>
-                <div class="cstat"><div class="cstat-lbl">Diferencia</div><div class="cstat-val" id="ali-cum-diff">—</div></div>
-                <div class="cstat"><div class="cstat-lbl">Período anterior comparado</div><div class="cstat-val" style="font-size:12px" id="ali-cum-periodo">—</div></div>
               </div>
             </div>
 
@@ -1890,24 +1892,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
               <div class="ctitle">Permanencia Promedio por Marca · <span>días</span></div>
               <div class="ch300"><canvas id="stk-c-marcadias"></canvas></div>
               <div class="cstats cstats-4" id="stk-cs-marcadias"></div>
-            </div>
-          </div>
-
-          <!-- ── RANKINGS DE PERMANENCIA ── -->
-          <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Rankings de Permanencia <em>por modelo</em></div>
-          <div class="crow c2">
-            <div class="cc">
-              <div class="ctitle">Top 10 Modelos · Permanencia Promedio · <span>días promedio en predio</span></div>
-              <div class="ch300"><canvas id="stk-c-mod-prom"></canvas></div>
-              <div class="cstats cstats-3">
-                <div class="cstat"><div class="cstat-lbl">Modelo más lento</div><div class="cstat-val red" id="cs-modmax-name" style="font-size:13px;font-weight:700;letter-spacing:0">—</div><div class="cstat-sub" id="cs-modmax-dias"></div></div>
-                <div class="cstat"><div class="cstat-lbl">Promedio top 10</div><div class="cstat-val orn" id="cs-modprom-avg">—</div><div class="cstat-sub">días</div></div>
-                <div class="cstat"><div class="cstat-lbl">Modelos distintos</div><div class="cstat-val" id="cs-mod-total">—</div><div class="cstat-sub">en predio</div></div>
-              </div>
-            </div>
-            <div class="cc" style="display:flex;flex-direction:column;gap:0;padding:0">
-              <div class="ctitle" style="padding:20px 20px 0">Top 10 Modelos · Unidad Más Antigua</div>
-              <div id="stk-mod-max-list" style="overflow-y:auto;max-height:370px;margin-top:12px"></div>
             </div>
           </div>
 
@@ -2711,8 +2695,17 @@ function aliGetPrevPeriod(){
   const from=aliPD(document.getElementById('ali-dfrom').value),to=aliPD(document.getElementById('ali-dto').value);
   if(!from||!to)return null;
   const spanDays=Math.round((to-from)/86400000)+1;
-  const prevTo=new Date(from);prevTo.setDate(prevTo.getDate()-1);prevTo.setHours(23,59,59,999);
-  const prevFrom=new Date(prevTo);prevFrom.setDate(prevFrom.getDate()-(spanDays-1));prevFrom.setHours(0,0,0,0);
+  let prevTo=new Date(from);prevTo.setDate(prevTo.getDate()-1);prevTo.setHours(23,59,59,999);
+  let prevFrom=new Date(prevTo);prevFrom.setDate(prevFrom.getDate()-(spanDays-1));prevFrom.setHours(0,0,0,0);
+  // Si el rango arranca el día 1 y termina en el mismo mes, el anterior es el mes calendario previo COMPLETO.
+  // La comparación se hace por días con actividad (día N contra día N del mes anterior), no por fecha:
+  // así no importa en qué día de la semana cayó el 1 ni los feriados. Antes se contaban N días
+  // corridos hacia atrás y, p. ej., diciembre se comparaba contra 31/10–30/11.
+  if(from.getDate()===1&&to.getFullYear()===from.getFullYear()&&to.getMonth()===from.getMonth()){
+    const y=from.getFullYear(),m=from.getMonth();
+    prevFrom=new Date(y,m-1,1,0,0,0,0);
+    prevTo=new Date(y,m,0,23,59,59,999);
+  }
   const marca2=document.getElementById('ali-smarca').value,op2=document.getElementById('ali-sop').value,clrs2=aliGetClrs();
   const prevData=aliAll.filter(r=>{if(!r._fin)return false;if(marca2&&r._marca!==marca2)return false;if(op2&&r._op!==op2)return false;if(clrs2.length&&!clrs2.includes(r._clr))return false;return r._fin>=prevFrom&&r._fin<=prevTo;});
   const prevDM={};prevData.forEach(r=>{const k=aliYMD(r._fin);prevDM[k]=(prevDM[k]||0)+1;});
@@ -2983,7 +2976,8 @@ function aliUpdateCumChart(){
   if(!canvas)return;
   const prev=aliGetPrevPeriod();
   // Acumulado del período actual, por índice de día CON ACTIVIDAD (no por fecha calendario)
-  const curDays=aliDaySum; // ya viene ordenado ascendente
+  // Sin el filtro por clic en gráficos: el período anterior tampoco lo tiene, así se comparan iguales
+  const curDays=aliDaySumChart; // ya viene ordenado ascendente
   const curCum=[];{let run=0;curDays.forEach(d=>{run+=d.total;curCum.push(run);});}
   const prevCum=[];if(prev){let run2=0;prev.prevDaysSorted.forEach(k=>{run2+=prev.prevDM[k];prevCum.push(run2);});}
   const activeDaysCur=curDays.length;
@@ -5076,7 +5070,7 @@ function stkRenderTable(){
 }
 
 function stkChartModProm(){
-  DC('modProm'); const {grid,lbl}=gc();
+  DC('modProm'); if(!ge_stk('stk-c-mod-prom'))return; const {grid,lbl}=gc();
   // avg days per model (only models with fecha)
   const cnt={}, sum={};
   stkFiltered.forEach(r=>{if(r.modelo&&r.dias!==null){cnt[r.modelo]=(cnt[r.modelo]||0)+1;sum[r.modelo]=(sum[r.modelo]||0)+r.dias;}});
