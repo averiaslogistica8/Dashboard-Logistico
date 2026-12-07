@@ -1325,7 +1325,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
   <div id="tab-avr">
     <!-- Filter bar -->
     <div class="fbar" id="avr-fbar" style="display:none">
-      <div class="fgroup"><div class="flbl">Cargadas desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
+      <div class="fgroup"><div class="flbl" title="Se toman los autos arribados entre estas fechas y todas sus averías desde el arribo hasta hoy">Arribados desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
       <div class="fgroup"><div class="flbl">Hasta</div><input type="date" id="avr-hasta" onchange="avrRecalc()"></div>
       <div class="chart-chip" id="avr-chart-chip" onclick="avrClearChartFilter()" style="display:none;align-self:flex-end;margin-bottom:6px">📊 <span id="avr-chart-chip-lbl"></span> <span style="opacity:.55">✕</span></div>
       <button class="clrbtn" onclick="avrLimpiar()" style="margin-left:auto;align-self:flex-end">↺ Mes en curso</button>
@@ -1340,7 +1340,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
 
       <div id="avr-dash" style="display:none">
         <div class="avr-aviso" id="avr-aviso" role="status" hidden></div>
-        <div class="stitle"><span class="sdot"></span>Averías por instancia de carga <em id="avr-per-lbl"></em></div>
+        <div class="stitle"><span class="sdot"></span>Autos arribados y sus averías <em id="avr-per-lbl"></em></div>
         <div class="kgrid4">
           <div class="kcard" style="--kc:var(--accent)"><div class="kcard-top"><div class="kic" style="--kc:var(--accent)">🚚</div><div class="kinfo"><div class="klbl">Autos arribados</div><div class="kval lg" id="avr-k-arr">—</div><div class="ksub" id="avr-k-arr-s"></div></div></div></div>
           <div class="kcard" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">🔧</div><div class="kinfo"><div class="klbl">Averías de arribo</div><div class="kval lg" id="avr-k-ava">—</div><div class="ksub" id="avr-k-ava-s"></div></div></div></div>
@@ -1348,6 +1348,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           <div class="kcard" style="--kc:var(--purple)"><div class="kcard-top"><div class="kic" style="--kc:var(--purple)">🅿️</div><div class="kinfo"><div class="klbl">Averías de estadía</div><div class="kval lg" id="avr-k-est">—</div><div class="ksub" id="avr-k-est-s"></div></div></div></div>
         </div>
         <div class="kgrid4">
+          <div class="kcard" style="--kc:var(--purple)"><div class="kcard-top"><div class="kic" style="--kc:var(--purple)">%</div><div class="kinfo"><div class="klbl">Arribados con avería de estadía</div><div class="kval lg" id="avr-k-pcte">—</div><div class="ksub" id="avr-k-pcte-s"></div></div></div></div>
           <div class="kcard" style="--kc:var(--orange)"><div class="kcard-top"><div class="kic" style="--kc:var(--orange)">⚖️</div><div class="kinfo"><div class="klbl">Activas / reparadas</div><div class="kval lg" id="avr-k-ar">—</div><div class="ksub" id="avr-k-ar-s"></div></div></div></div>
           <div class="kcard" style="--kc:var(--green)"><div class="kcard-top"><div class="kic" style="--kc:var(--green)">✅</div><div class="kinfo"><div class="klbl">Días prom. de reparación</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval lg" id="avr-k-drep">—</div><div class="kunit" style="color:var(--green)">días</div></div><div class="ksub">De la carga al último estado · reparadas</div></div></div></div>
           <div class="kcard" style="--kc:var(--orange)"><div class="kcard-top"><div class="kic" style="--kc:var(--orange)">⏱</div><div class="kinfo"><div class="klbl">Días prom. abiertas</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval lg" id="avr-k-dab">—</div><div class="kunit" style="color:var(--orange)">días</div></div><div class="ksub">De la carga a hoy · activas</div></div></div></div>
@@ -1364,7 +1365,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           <div class="cc"><div class="ctitle">Averías por tipo · arribo vs estadía</div><div class="ch300"><canvas id="avr-c-grupo"></canvas></div></div>
           <div class="cc"><div class="ctitle">Averías por grado</div><div class="ch300"><canvas id="avr-c-grado"></canvas></div></div>
         </div>
-        <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Por semana <em>Lunes a domingo</em></div>
+        <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Por semana de arribo <em>Lunes a domingo</em></div>
         <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados, averías de arribo y de estadía</div><div class="ch300"><canvas id="avr-c-sem"></canvas></div></div>
         <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Modelos <em>Top 12 por cantidad de averías</em></div>
         <div class="cc" style="margin-bottom:14px"><div class="ctitle">Arribados y autos con avería de arribo</div><div style="position:relative;height:460px"><canvas id="avr-c-mod"></canvas></div></div>
@@ -2450,40 +2451,47 @@ function avrSem(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.
 function avrEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function avrActivas(){try{return typeof window.avaRowsAll==='function'?(window.avaRowsAll()||[]):[];}catch(e){return[];}}
 
-// Base del período: averías con Fecha de Carga dentro del rango + autos arribados (internos únicos) dentro del rango
+// Base del tablero = autos arribados en el período (internos únicos, día = Fecha de Estado del arribo).
+// Se siguen esos autos: entran todas sus averías (cualquier instancia) cargadas desde el día de su arribo hasta hoy,
+// aunque sea después del "Hasta". Las averías de autos que no arribaron en el período quedan fuera (se cuentan en "fuera").
 function avrDatos(ds,hs){
   const hoy=new Date();hoy.setHours(0,0,0,0);
   const enP=d=>!!d&&d>=ds&&d<=hs;
-  const av=[],repK=new Set();
   const dias=(a,b)=>a&&b?Math.max(0,Math.round((b-a)/864e5)):null;
-  avrRaw.forEach(r=>{
-    const est=avrGV(r,'Ultimo Estado');if(est&&!/reparad/i.test(est))return;
-    const fc=avrPF(avrGV(r,'Fecha de Carga','Fecha Carga')),desc=avrDesc(avrGV(r,'Desc. del Problema','Desc del Problema')),ch=avrGV(r,'Chasis');
-    repK.add(ch+'|'+desc+'|'+(fc?fc.getTime():''));
-    if(!enP(fc))return;
-    av.push({marca:avrU(avrGV(r,'Marca')),interno:avrGV(r,'Interno'),modelo:avrModelo(avrGV(r,'Modelo')),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(avrGV(r,'Grado de Complejidad','Grado')),inst:avrInstN(avrGV(r,'Instancia de Carga','Instancia')),est:'Reparada',dias:dias(fc,avrPF(avrGV(r,'Fecha Ultimo Estado')))});
-  });
-  const act=avrActivas(),actInst=act.some(r=>r&&('inst' in r));
-  // Snapshots viejos del reporte de activas no traen la instancia: sin ella no se pueden clasificar, se avisa en pantalla
-  if(actInst)act.forEach(r=>{
-    const fc=avrPF(r.fcarga),desc=avrDesc(r.desc);
-    if(!enP(fc)||repK.has((r.chasis||'')+'|'+desc+'|'+fc.getTime()))return; // si ya figura como reparada, cuenta una vez
-    av.push({marca:avrU(r.marca),interno:String(r.interno||'').trim(),modelo:avrModelo(r.modelo),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(r.grado),inst:avrInstN(r.inst),est:'Activa',dias:dias(fc,hoy)});
-  });
   const arr=new Map();
   if(typeof mvdAll!=='undefined')mvdAll.forEach(r=>{
     if(avrU(r.mot)!=='ARRIBO DE UNIDAD')return;
     const m=avrU(r.marca);if(!AVR_MARCAS.includes(m)||!r.fe||r.fe<ds||r.fe>hs)return;
     const i=String(r.interno||'').trim();if(!i)return;
-    const p=arr.get(i);if(!p||r.fe<p.fe)arr.set(i,{interno:i,marca:m,modelo:avrModelo(r.modelo),fe:r.fe});
+    const p=arr.get(i);if(!p||r.fe<p.fe)arr.set(i,{interno:i,marca:m,modelo:avrModelo(r.modelo),fe:r.fe,dia:new Date(r.fe.getFullYear(),r.fe.getMonth(),r.fe.getDate())});
   });
-  return{av,arr:[...arr.values()],hayAct:act.length>0,actInst,hayMov:typeof mvdAll!=='undefined'&&mvdAll.length>0};
+  const av=[],repK=new Set();let fuera=0;
+  const toma=o=>{
+    const x=arr.get(o.interno);
+    if(!x){if(enP(o.fc))fuera++;return;}   // auto que no arribó en el período
+    if(!o.fc||o.fc<x.dia)return;           // cargada antes de su arribo: es de otra estadía
+    o.sem=avrSem(x.fe);av.push(o);         // semana = la del arribo del auto
+  };
+  avrRaw.forEach(r=>{
+    const est=avrGV(r,'Ultimo Estado');if(est&&!/reparad/i.test(est))return;
+    const fc=avrPF(avrGV(r,'Fecha de Carga','Fecha Carga')),desc=avrDesc(avrGV(r,'Desc. del Problema','Desc del Problema')),ch=avrGV(r,'Chasis');
+    repK.add(ch+'|'+desc+'|'+(fc?fc.getTime():''));
+    toma({marca:avrU(avrGV(r,'Marca')),interno:avrGV(r,'Interno'),modelo:avrModelo(avrGV(r,'Modelo')),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(avrGV(r,'Grado de Complejidad','Grado')),inst:avrInstN(avrGV(r,'Instancia de Carga','Instancia')),est:'Reparada',dias:dias(fc,avrPF(avrGV(r,'Fecha Ultimo Estado')))});
+  });
+  const act=avrActivas(),actInst=act.some(r=>r&&('inst' in r));
+  // Snapshots viejos del reporte de activas no traen la instancia: sin ella no se pueden clasificar, se avisa en pantalla
+  if(actInst)act.forEach(r=>{
+    const fc=avrPF(r.fcarga),desc=avrDesc(r.desc);
+    if(!fc||repK.has((r.chasis||'')+'|'+desc+'|'+fc.getTime()))return; // si ya figura como reparada, cuenta una vez
+    toma({marca:avrU(r.marca),interno:String(r.interno||'').trim(),modelo:avrModelo(r.modelo),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(r.grado),inst:avrInstN(r.inst),est:'Activa',dias:dias(fc,hoy)});
+  });
+  return{av,arr:[...arr.values()],fuera,hayAct:act.length>0,actInst,hayMov:typeof mvdAll!=='undefined'&&mvdAll.length>0};
 }
 // Filtro por click en un gráfico. Los arribados solo se filtran por marca, semana y modelo (son los datos que tienen).
 function avrFiltra(B,f){
   if(!f||!f.key)return B;
   const k=f.key,v=f.val;
-  const av=B.av.filter(a=>k==='inst'?a.inst===v:k==='marca'?a.marca===v:k==='grupo'?a.grupo===v:k==='grado'?a.grado===v:k==='semana'?avrSem(a.fc)===v:k==='modelo'?a.modelo===v:true);
+  const av=B.av.filter(a=>k==='inst'?a.inst===v:k==='marca'?a.marca===v:k==='grupo'?a.grupo===v:k==='grado'?a.grado===v:k==='semana'?a.sem===v:k==='modelo'?a.modelo===v:true);
   const arr=k==='marca'?B.arr.filter(x=>x.marca===v):k==='semana'?B.arr.filter(x=>avrSem(x.fe)===v):k==='modelo'?B.arr.filter(x=>x.modelo===v):B.arr;
   return Object.assign({},B,{av,arr});
 }
@@ -2491,13 +2499,12 @@ function avrKpis(B){
   const arrSet=new Set(B.arr.map(x=>x.interno));
   const A=B.av.filter(a=>a.inst==='Arribo'),E=B.av.filter(a=>a.inst==='Estadia');
   const autosA=new Set(A.map(a=>a.interno)),autosE=new Set(E.map(a=>a.interno));
-  const conAv=[...autosA].filter(i=>arrSet.has(i)).length;
-  const fueraL=A.filter(a=>!arrSet.has(a.interno));
+  const conAv=[...autosA].filter(i=>arrSet.has(i)).length,conE=[...autosE].filter(i=>arrSet.has(i)).length;
   const act=B.av.filter(a=>a.est==='Activa'),rep=B.av.filter(a=>a.est==='Reparada');
   const prom=l=>{const x=l.filter(a=>a.dias!=null);return x.length?x.reduce((s,a)=>s+a.dias,0)/x.length:null;};
   return{arr:arrSet.size,nA:A.length,autosA:autosA.size,conAv,pct:arrSet.size?conAv/arrSet.size*100:null,
-    fuera:fueraL.length,fueraAutos:new Set(fueraL.map(a=>a.interno)).size,
-    nE:E.length,autosE:autosE.size,pctE:B.av.length?E.length/B.av.length*100:null,
+    fuera:B.fuera||0,
+    nE:E.length,autosE:autosE.size,conE,pctEA:arrSet.size?conE/arrSet.size*100:null,pctE:B.av.length?E.length/B.av.length*100:null,
     tot:B.av.length,act:act.length,rep:rep.length,dRep:prom(rep),dAb:prom(act)};
 }
 function avrPeriodo(){
@@ -2553,10 +2560,11 @@ function avrRecalc(){
   ST('avr-k-ava',K.nA);ST('avr-k-ava-s','en '+K.autosA+' autos distintos');
   ST('avr-k-pct',K.pct==null?'—':avrN1(K.pct)+' %');ST('avr-k-pct-s',K.conAv+' de '+K.arr+' arribados');
   ST('avr-k-est',K.nE);ST('avr-k-est-s','en '+K.autosE+' autos · '+(K.pctE==null?'—':avrN1(K.pctE)+' %')+' del total de averías');
-  ST('avr-k-ar',K.act+' / '+K.rep);ST('avr-k-ar-s',K.tot+' averías cargadas en el período');
+  ST('avr-k-pcte',K.pctEA==null?'—':avrN1(K.pctEA)+' %');ST('avr-k-pcte-s',K.conE+' de '+K.arr+' arribados');
+  ST('avr-k-ar',K.act+' / '+K.rep);ST('avr-k-ar-s',K.tot+' averías de los autos arribados');
   ST('avr-k-drep',avrN1(K.dRep));ST('avr-k-dab',avrN1(K.dAb));
   const nota=document.getElementById('avr-nota');
-  nota.textContent=K.fuera?(K.fuera+(K.fuera===1?' avería':' averías')+' de arribo ('+K.fueraAutos+(K.fueraAutos===1?' auto':' autos')+') no tienen arribo registrado en el período: cuentan en el total de averías de arribo pero no en el %.'):'';
+  nota.textContent=K.fuera?(K.fuera+(K.fuera===1?' avería cargada':' averías cargadas')+' entre estas fechas '+(K.fuera===1?'es de un auto que no arribó':'son de autos que no arribaron')+' en el período: no se incluyen.'):'';
   nota.hidden=!K.fuera;
   // ── Gráficos (base sin el filtro de gráfico) ──
   const B=base,{grid,lbl}=gc();Chart.defaults.color=lbl;Chart.defaults.borderColor=grid;
@@ -2593,8 +2601,8 @@ function avrRecalc(){
   const semL=sems.map(s=>{const a=new Date(s+'T00:00:00'),b=new Date(a);b.setDate(b.getDate()+6);return avrDM(a)+' – '+avrDM(b);});
   avrMk('avr-c-sem',semL,[
     {label:'Autos arribados',color:AVR_COL.arr,data:sems.map(s=>cnt(B.arr,x=>avrSem(x.fe)===s))},
-    {label:'Averías de arribo',color:AVR_COL.avA,data:sems.map(s=>cnt(B.av,a=>a.inst==='Arribo'&&avrSem(a.fc)===s))},
-    {label:'Averías de estadía',color:AVR_COL.avE,data:sems.map(s=>cnt(B.av,a=>a.inst==='Estadia'&&avrSem(a.fc)===s))}
+    {label:'Averías de arribo',color:AVR_COL.avA,data:sems.map(s=>cnt(B.av,a=>a.inst==='Arribo'&&a.sem===s))},
+    {label:'Averías de estadía',color:AVR_COL.avE,data:sems.map(s=>cnt(B.av,a=>a.inst==='Estadia'&&a.sem===s))}
   ],{key:'semana',vals:sems,chip:v=>'Semana del '+avrDM(new Date(v+'T00:00:00'))});
   // 6) Top 12 modelos por averías
   const mc={};B.av.forEach(a=>{if(a.modelo)mc[a.modelo]=(mc[a.modelo]||0)+1;});
@@ -6019,10 +6027,11 @@ function generarResumenDiario(){
   function infoBox(msg){
     checkPageBreak(13);
     doc.setFillColor(...BG);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);
+    doc.setFont('helvetica','italic');doc.setFontSize(8.3); // la fuente se fija antes de medir, si no el texto se sale del recuadro
     const lines=doc.splitTextToSize(msg,pageW-margin*2-8);
     const h=lines.length*4+5;
     doc.roundedRect(margin,y,pageW-margin*2,h,1.8,1.8,'FD');
-    doc.setFont('helvetica','italic');doc.setFontSize(8.3);doc.setTextColor(...MID);
+    doc.setTextColor(...MID);
     doc.text(lines,margin+4,y+5);
     y+=h+7;
   }
@@ -6067,12 +6076,14 @@ function generarResumenDiario(){
       {value:K.nE,label:'Averías de estadía',sub:'en '+K.autosE+' autos · '+(K.pctE==null?'—':avrN1(K.pctE)+' %')+' del total',color:[139,92,246]}
     ]);
     kpiRow([
-      {value:K.act+' / '+K.rep,label:'Activas / reparadas',sub:K.tot+' averías cargadas en el período',color:[245,158,11]},
+      {value:K.pctEA==null?'—':avrN1(K.pctEA)+' %',label:'Arribados con avería de estadía',sub:K.conE+' de '+K.arr+' arribados',color:[139,92,246]},
+      {value:K.act+' / '+K.rep,label:'Activas / reparadas',sub:K.tot+' averías de los arribados',color:[245,158,11]},
       {value:avrN1(K.dRep),label:'Días prom. de reparación',sub:'carga a último estado · reparadas',color:[34,197,94]},
       {value:avrN1(K.dAb),label:'Días prom. abiertas',sub:'carga a hoy · activas',color:[245,158,11]}
     ]);
     const notas=[];
-    if(K.fuera)notas.push(K.fuera+' averías de arribo sin arribo registrado en el período: cuentan en el total pero no en el %.');
+    notas.push('Base: autos arribados del '+per+' y todas sus averías desde el arribo hasta hoy.');
+    if(K.fuera)notas.push(K.fuera+' averías cargadas en esas fechas son de autos que no arribaron en el período y no se incluyen.');
     if(!avr.actOk)notas.push('Sin reporte de averías activas con Instancia de Carga: solo se cuentan las reparadas.');
     if(!avr.hayMov)notas.push('Sin movimientos cargados: no se cuentan los autos arribados.');
     if(notas.length)infoBox(notas.join(' '));
