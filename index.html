@@ -2792,6 +2792,7 @@ function aliProcess(raw){
   window._aC={marca:fc('marca'),op:fc('operario'),fin:fc('Fecha Finalizado','finalizado'),arri:fc('Fecha Arribo','arribo'),clr:fc('Color','color'),entrega:fc('turno entr','turno de entrega','entrega'),id:fc('interno','n° interno','dominio','patente'),modelo:fc('modelo','desc. modelo','descripcion')};
   aliAll=aliAll.filter(r=>MARCAS.includes((r[window._aC.marca]||'').toUpperCase()));
   setTimeout(()=>{try{if(typeof mvdAll!=='undefined'&&mvdAll.length)mvdRender();}catch(e){}},0);
+  setTimeout(()=>{try{if(typeof stkAll!=='undefined'&&stkAll.length){stkRenderAlerts();stkRenderTable();}}catch(e){}},0); // marca "Sin alistar" en Stock
   aliAll.forEach(r=>{r._fin=aliPD(r[window._aC.fin]);r._arri=aliPD(r[window._aC.arri]);r._marca=(r[window._aC.marca]||'').toUpperCase();r._op=(r[window._aC.op]||'Sin operario').trim();r._clr=(r[window._aC.clr]||'').trim()||'Sin dato';r._entrega=aliPD(r[window._aC.entrega]);r._id=(window._aC.id?r[window._aC.id]||'':'').toString().trim();r._modelo=(window._aC.modelo?r[window._aC.modelo]||'':'').toString().trim();});
   // ── Build predio list: autos sin fecha de entrega, ordenados por días en predio ──
   window._aliPredioList=(()=>{
@@ -4695,6 +4696,15 @@ function stkRenderKPIs(){
   }
 }
 
+// Patentado en el predio sin alistaje finalizado (cruce por N° interno con la hoja de Alistaje).
+// Sin la hoja de Alistaje cargada no se marca nada.
+let _stkAliSet=null,_stkAliN=-1;
+function stkSinAlistar(r){
+  if(typeof aliAll==='undefined'||!aliAll.length)return false;
+  if((r.estado||'').toUpperCase().trim()!=='PATENTADO'||!MARCAS.includes((r.marca||'').toUpperCase().trim()))return false;
+  if(_stkAliN!==aliAll.length){_stkAliSet=new Set(aliAll.map(a=>String(a._id||'').trim()).filter(Boolean));_stkAliN=aliAll.length;}
+  return!_stkAliSet.has(String(r.vin||'').trim());
+}
 /* ══════════════════════════════════════════════════
    ALERTS
 ══════════════════════════════════════════════════ */
@@ -4711,6 +4721,8 @@ function stkRenderAlerts(){
 
   const alerts=[];
   if(nFPcritAl>0) alerts.push({ico:'🚨',ac:'var(--red)',title:`${nFPcritAl} Facturado${nFPcritAl>1?'s':''}/Patentado${nFPcritAl>1?'s':''} crítico${nFPcritAl>1?'s':''}`,sub:`Operación comercial cerrada y más de ${crit} días sin entregar. Prioridad máxima.`});
+  const sinAl=rows.filter(stkSinAlistar),nSA=sinAl.length;
+  if(nSA>0) alerts.push({ico:'🧽',ac:'var(--orange)',title:`${nSA} patentado${nSA>1?'s':''} sin alistar`,sub:(nSA<=8?'Internos '+sinAl.map(r=>r.vin).join(', ')+'. ':'')+'Están patentados y todavía no tienen alistaje finalizado.'});
   if(nCrit>0) alerts.push({ico:'🔴',ac:'var(--red)',title:`${nCrit} unidad${nCrit>1?'es':''} crítica${nCrit>1?'s':''}`,sub:`Más de ${crit} días en predio. Requieren atención inmediata.`});
   if(nWarn>0) alerts.push({ico:'🟡',ac:'var(--orange)',title:`${nWarn} unidad${nWarn>1?'es':''} en alerta`,sub:`Entre ${alert2} y ${crit} días. Monitorear de cerca.`});
   if(ocup>80) alerts.push({ico:'📊',ac:'var(--orange)',title:`Ocupación elevada · ${ocup.toFixed(1)}%`,sub:`El predio supera el 80% de capacidad máxima (${cap} lugares).`});
@@ -5119,7 +5131,8 @@ function stkRenderTable(){
       if(c.k==='estado'){
         if(!r.estado) return`<td style="color:var(--text-dim)">—</td>`;
         const info=stkEstInfo(r.estado);
-        return`<td><span class="mbadge ${info.cls}">${r.estado}</span></td>`;
+        if(!stkSinAlistar(r)) return`<td><span class="mbadge ${info.cls}">${r.estado}</span></td>`;
+        return`<td><span style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:inherit"><span class="mbadge ${info.cls}">${r.estado}</span><span class="mbadge" style="background:rgba(245,158,11,.14);color:var(--orange)" title="Patentado sin alistaje finalizado">Sin alistar</span></span></td>`;
       }
       const v=r[c.k]||'—';
       return`<td${v==='—'?' style="color:var(--text-dim)"':''}>${v}</td>`;
