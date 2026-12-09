@@ -452,6 +452,8 @@ tbody tr:hover td{background:var(--surface2);}
 .avr-aviso{margin-bottom:14px;padding:10px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--orange) 45%,var(--border));background:color-mix(in srgb,var(--orange) 10%,var(--surface));color:var(--text);font-size:13px;line-height:1.5;}
 .avr-nota{margin:-4px 0 14px;font-size:12px;color:var(--text-dim);}
 .avr-aviso[hidden],.avr-nota[hidden]{display:none;}
+/* Averías: 5 tarjetas en 2 columnas → la última ocupa el ancho, sin hueco */
+@media(max-width:900px){#tab-avr .kgrid5>.kcard:last-child{grid-column:1/-1;}}
 #tab-mov.view-diario #mov-fbar,#tab-mov.view-diario>.pw{display:none!important;}
 #tab-mov:not(.view-diario) #mvd-wrap{display:none;}
 #dn-app{
@@ -1351,8 +1353,9 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
       <div id="avr-dash" style="display:none">
         <div class="avr-aviso" id="avr-aviso" role="status" hidden></div>
         <div class="stitle"><span class="sdot"></span>Autos arribados y sus averías <em id="avr-per-lbl"></em></div>
-        <div class="kgrid4">
+        <div class="kgrid5">
           <div class="kcard" style="--kc:var(--accent)"><div class="kcard-top"><div class="kic" style="--kc:var(--accent)">🚚</div><div class="kinfo"><div class="klbl">Autos arribados</div><div class="kval lg" id="avr-k-arr">—</div><div class="ksub" id="avr-k-arr-s"></div></div></div></div>
+          <div class="kcard" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">🚗</div><div class="kinfo"><div class="klbl">Unidades arribadas con avería</div><div class="kval lg" id="avr-k-uav">—</div><div class="ksub" id="avr-k-uav-s"></div></div></div></div>
           <div class="kcard" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">🔧</div><div class="kinfo"><div class="klbl">Averías de arribo</div><div class="kval lg" id="avr-k-ava">—</div><div class="ksub" id="avr-k-ava-s"></div></div></div></div>
           <div class="kcard" style="--kc:var(--red)"><div class="kcard-top"><div class="kic" style="--kc:var(--red)">%</div><div class="kinfo"><div class="klbl">Arribados con avería de arribo</div><div class="kval lg" id="avr-k-pct">—</div><div class="ksub" id="avr-k-pct-s"></div></div></div></div>
           <div class="kcard" style="--kc:var(--purple)"><div class="kcard-top"><div class="kic" style="--kc:var(--purple)">🅿️</div><div class="kinfo"><div class="klbl">Averías de estadía</div><div class="kval lg" id="avr-k-est">—</div><div class="ksub" id="avr-k-est-s"></div></div></div></div>
@@ -2497,9 +2500,10 @@ function avrKpis(B){
   const A=B.av.filter(a=>a.inst==='Arribo'),E=B.av.filter(a=>a.inst==='Estadia');
   const autosA=new Set(A.map(a=>a.interno)),autosE=new Set(E.map(a=>a.interno));
   const conAv=[...autosA].filter(i=>arrSet.has(i)).length,conE=[...autosE].filter(i=>arrSet.has(i)).length;
+  const conAny=new Set(B.av.map(a=>a.interno).filter(i=>arrSet.has(i))).size; // con al menos una avería, de cualquier instancia
   const act=B.av.filter(a=>a.est==='Activa'),rep=B.av.filter(a=>a.est==='Reparada');
   const prom=l=>{const x=l.filter(a=>a.dias!=null);return x.length?x.reduce((s,a)=>s+a.dias,0)/x.length:null;};
-  return{arr:arrSet.size,nA:A.length,autosA:autosA.size,conAv,pct:arrSet.size?conAv/arrSet.size*100:null,
+  return{arr:arrSet.size,conAny,pctAny:arrSet.size?conAny/arrSet.size*100:null,nA:A.length,autosA:autosA.size,conAv,pct:arrSet.size?conAv/arrSet.size*100:null,
     fuera:B.fuera||0,
     nE:E.length,autosE:autosE.size,conE,pctEA:arrSet.size?conE/arrSet.size*100:null,pctE:B.av.length?E.length/B.av.length*100:null,
     tot:B.av.length,act:act.length,rep:rep.length,dRep:prom(rep),dAb:prom(act)};
@@ -2582,6 +2586,7 @@ function avrRecalc(){
   const ae=document.getElementById('avr-aviso');ae.hidden=!av.length;ae.innerHTML=av.map(avrEsc).join('<br>');
   // KPIs
   ST('avr-k-arr',K.arr);ST('avr-k-arr-s','internos únicos con arribo');
+  ST('avr-k-uav',K.conAny);ST('avr-k-uav-s','de '+K.arr+' arribados · '+(K.pctAny==null?'—':avrN1(K.pctAny)+' %')+' · arribo, estadía u otra');
   ST('avr-k-ava',K.nA);ST('avr-k-ava-s','en '+K.autosA+' autos distintos');
   ST('avr-k-pct',K.pct==null?'—':avrN1(K.pct)+' %');ST('avr-k-pct-s',K.conAv+' de '+K.arr+' arribados');
   ST('avr-k-est',K.nE);ST('avr-k-est-s','en '+K.autosE+' autos · '+(K.pctE==null?'—':avrN1(K.pctE)+' %')+' del total de averías');
