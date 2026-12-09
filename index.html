@@ -1341,7 +1341,8 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
       </div>
       <div class="fgroup"><div class="flbl">Marca</div><select id="avr-marca" onchange="avrSetMarca(this.value)"><option value="">Todas</option><option value="FORD">Ford</option><option value="VOLKSWAGEN">Volkswagen</option><option value="CHEVROLET">Chevrolet</option><option value="AUDI">Audi</option></select></div>
       <div class="chart-chip" id="avr-chart-chip" onclick="avrClearChartFilter()" style="display:none;align-self:flex-end;margin-bottom:6px">📊 <span id="avr-chart-chip-lbl"></span> <span style="opacity:.55">✕</span></div>
-      <button class="clrbtn" onclick="avrLimpiar()" style="margin-left:auto;align-self:flex-end">↺ Mes en curso</button>
+      <button class="clrbtn" onclick="avrInformePdf()" style="margin-left:auto;align-self:flex-end" title="Descarga un PDF con las averías que muestran los filtros actuales">📄 Informe PDF</button>
+      <button class="clrbtn" onclick="avrLimpiar()" style="align-self:flex-end">↺ Mes en curso</button>
     </div>
 
     <div class="pw">
@@ -2465,7 +2466,7 @@ function avrDatos(ds,hs){
     const x=arr.get(o.interno);
     if(!x){if(enP(o.fc)){fuera++;fueraM[o.marca]=(fueraM[o.marca]||0)+1;}return;} // auto que no arribó en el período
     if(!o.fc||o.fc<x.dia)return;           // cargada antes de su arribo: es de otra estadía
-    o.sem=avrSem(x.fe);o.mes=avrTD2(x.fe).slice(0,7);av.push(o); // semana y mes = los del arribo del auto
+    o.sem=avrSem(x.fe);o.mes=avrTD2(x.fe).slice(0,7);o.arrD=x.dia;av.push(o); // semana y mes = los del arribo del auto
   };
   avrRaw.forEach(r=>{
     const est=avrGV(r,'Ultimo Estado');if(est&&!/reparad/i.test(est))return;
@@ -2670,6 +2671,88 @@ function avrRecalc(){
   const pTop=dr.slice(0,10),pResto=dr.slice(10);
   avrPareto('avr-c-pareto',pTop.map(x=>x[0]).concat(pResto.length?['OTRAS CAUSAS ('+pResto.length+')']:[]),pTop.map(x=>x[1].t).concat(pResto.length?[pResto.reduce((s,x)=>s+x[1].t,0)]:[]));
   document.getElementById('avr-t-desc').innerHTML=`<thead><tr><th>Descripción del problema</th><th>Tipo</th><th>Total</th><th>Activas</th><th>Reparadas</th><th>% del total</th></tr></thead><tbody>${dr.length?dr.map(([d,o])=>`<tr><td><strong>${avrEsc(d)}</strong></td><td style="color:var(--text-dim)">${avrGrupo(d)}</td><td style="font-weight:700">${o.t}</td><td>${o.a}</td><td>${o.r}</td><td>${avrN1(o.t/tl.length*100)} %</td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">Sin averías en el período</td></tr>'}</tbody>`;
+}
+// Informe PDF de Análisis con los filtros que estén puestos (fechas o meses, marca y el filtro por clic en un gráfico)
+function avrInformePdf(){
+  if(typeof window.jspdf==='undefined'){alert('No se pudo cargar el generador de PDF (jsPDF). Probá recargar la página y volvé a intentar.');return;}
+  if(!avrRaw.length&&!avrActivas().length){alert('Todavía no hay averías cargadas.');return;}
+  const{ds,hs}=avrPeriodo(),base0=avrDatos(ds,hs),base=avrMarca?avrFiltra(base0,{key:'marca',val:avrMarca}):base0;
+  const data=avrFiltra(base,avrChartFilter),K=avrKpis(data),av=data.av;
+  const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),M=14;
+  const NAVY=[26,46,95],DARK=[30,41,59],MID=[100,116,139],LIGHT=[148,163,184],BORDER=[226,232,240],BG=[248,250,252];
+  const RED=[239,68,68],PUR=[139,92,246],BLUE=[59,130,246],ORN=[245,158,11];
+  const f=d=>d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear():'—';
+  const pc=v=>v==null?'—':avrN1(v)+' %',cnt=(l,fn)=>l.reduce((n,x)=>n+(fn(x)?1:0),0);
+  // Encabezado con los filtros
+  const filtros=[avrMeses.length?'Arribados en '+avrMeses.map(m=>avrMesL(m)).join(', '):'Arribados del '+f(ds)+' al '+f(hs)];
+  filtros.push('Marca: '+(avrMarca?(AVR_MARCA_L[avrMarca]||avrMarca):'todas'));
+  const chip=document.getElementById('avr-chart-chip-lbl');if(avrChartFilter.key&&chip)filtros.push('Filtro: '+chip.textContent);
+  doc.setFillColor(...NAVY);doc.rect(0,0,W,30,'F');doc.setFillColor(37,99,235);doc.rect(0,30,W,1.4,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('INFORME DE AVERÍAS',M,13);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(180,195,225);doc.text('MOVIMIENTO 0KM · PREENTREGA',M,18.5);
+  // Filtros en hasta 2 líneas (si no, con varios meses se cortaba la marca)
+  doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(255,255,255);doc.text(doc.splitTextToSize(filtros.join(' · '),W-M*2).slice(0,2),M,23.6);
+  const ahora=new Date();
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(170,185,215);doc.text('Generado el '+f(ahora)+' '+String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0')+' hs',W-M,13,{align:'right'});
+  let y=40;
+  const brk=n=>{if(y+n>274){doc.addPage();y=20;}};
+  const sec=(t,c)=>{brk(15);doc.setFillColor(...c);doc.roundedRect(M,y-5.5,W-M*2,8.5,1.5,1.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(255,255,255);doc.text(t,M+5,y+0.2);y+=10;};
+  const nota=msg=>{brk(13);doc.setFont('helvetica','italic');doc.setFontSize(8.3);const l=doc.splitTextToSize(msg,W-M*2-8),h=l.length*4+5;doc.setFillColor(...BG);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);doc.roundedRect(M,y,W-M*2,h,1.8,1.8,'FD');doc.setTextColor(...MID);doc.text(l,M+4,y+5);y+=h+7;};
+  const tabla=(head,body,c,o)=>{brk(16);doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},head:[head],body,theme:'striped',
+    styles:{fontSize:8.3,cellPadding:{top:2.2,bottom:2.2,left:3,right:3},textColor:DARK,lineColor:BORDER,lineWidth:.1},
+    headStyles:{fillColor:c,textColor:[255,255,255],fontStyle:'bold',fontSize:7.6},alternateRowStyles:{fillColor:[248,250,252]}},o||{}));y=doc.lastAutoTable.finalY+9;};
+  // 1) Indicadores (las mismas 5 tarjetas de la pantalla)
+  sec('INDICADORES',RED);
+  const cards=[
+    {v:K.arr,l:'Autos arribados',s:'internos únicos con arribo',c:BLUE},
+    {v:pc(K.pctAny),l:'Con alguna avería',s:K.conAny+' de '+K.arr+' autos',c:RED},
+    {v:pc(K.pct),l:'Con avería de arribo',s:K.conAv+' autos · '+K.nA+' averías',c:RED},
+    {v:pc(K.pctEA),l:'Con avería de estadía',s:K.conE+' autos · '+K.nE+' averías',c:PUR},
+    {v:K.act+' / '+K.rep,l:'Activas / reparadas',s:'prom. abiertas '+(K.dAb==null?'—':avrN1(K.dAb)+' d')+' · reparación '+(K.dRep==null?'—':avrN1(K.dRep)+' d'),c:ORN}];
+  const gap=3,cw=(W-M*2-gap*4)/5,ch=26;brk(ch+6);
+  cards.forEach((k,i)=>{const x=M+i*(cw+gap);doc.setFillColor(...BG);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);doc.roundedRect(x,y,cw,ch,1.8,1.8,'FD');
+    doc.setFillColor(...k.c);doc.roundedRect(x,y,2.4,ch,1.8,1.8,'F');doc.rect(x+1.2,y,1.2,ch,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...DARK);doc.text(String(k.v),x+5,y+9);
+    doc.setFontSize(6.6);doc.setTextColor(...MID);doc.text(doc.splitTextToSize(k.l.toUpperCase(),cw-7),x+5,y+14);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.2);doc.setTextColor(...LIGHT);doc.text(doc.splitTextToSize(k.s,cw-7),x+5,y+ch-5.5);});
+  y+=ch+8;
+  const notas=['Base: autos arribados en el período y todas sus averías desde el día del arribo hasta hoy.'];
+  if(K.fuera)notas.push(K.fuera+(K.fuera===1?' avería cargada en esas fechas es de un auto que no arribó':' averías cargadas en esas fechas son de autos que no arribaron')+' en el período: no se incluyen.');
+  if(!base.actInst)notas.push('Sin reporte de averías activas con Instancia de Carga: solo se cuentan las reparadas.');
+  nota(notas.join(' '));
+  if(!av.length){nota('No hay averías con estos filtros.');}
+  else{
+    // 2) Por instancia de carga
+    sec('POR INSTANCIA DE CARGA',PUR);
+    const insts=[...new Set(av.map(a=>a.inst))].sort((x,z)=>cnt(av,a=>a.inst===z)-cnt(av,a=>a.inst===x));
+    tabla(['Instancia','Averías','Activas','Reparadas','Autos','% del total'],insts.map(i=>{const l=av.filter(a=>a.inst===i);return[AVR_INST_L[i]||i||'(sin dato)',l.length,cnt(l,a=>a.est==='Activa'),cnt(l,a=>a.est==='Reparada'),new Set(l.map(a=>a.interno)).size,avrN1(l.length/av.length*100)+' %'];}),PUR);
+    // 3) Por marca (solo si no se eligió una)
+    if(!avrMarca){
+      sec('POR MARCA',BLUE);
+      const autosA=new Set(av.filter(a=>a.inst==='Arribo').map(a=>a.interno)),autosE=new Set(av.filter(a=>a.inst==='Estadia').map(a=>a.interno));
+      const ms=AVR_MARCAS.filter(m=>data.arr.some(x=>x.marca===m));
+      tabla(['Marca','Arribados','Con avería de arribo','%','Con avería de estadía','%'],ms.map(m=>{const t=data.arr.filter(x=>x.marca===m),a=cnt(t,x=>autosA.has(x.interno)),e=cnt(t,x=>autosE.has(x.interno));return[AVR_MARCA_L[m],t.length,a,pc(t.length?a/t.length*100:null),e,pc(t.length?e/t.length*100:null)];}),BLUE);
+    }
+    // 4) Causas principales (sigue la instancia elegida en el Pareto, como en pantalla)
+    const tl=avrTablaInst?av.filter(a=>a.inst===avrTablaInst):av;
+    sec('CAUSAS PRINCIPALES'+(avrTablaInst?' · '+(AVR_INST_L[avrTablaInst]||avrTablaInst).toUpperCase():''),RED);
+    const dm={};tl.forEach(a=>{const k=a.desc||'(sin descripción)';const o=dm[k]=dm[k]||{t:0,a:0,r:0};o.t++;if(a.est==='Activa')o.a++;else o.r++;});
+    const dr=Object.entries(dm).sort((a,b)=>b[1].t-a[1].t);let acum=0;
+    const filas=dr.slice(0,15).map(([d,o])=>{acum+=o.t;return[d,avrGrupo(d),o.t,o.a,o.r,avrN1(o.t/tl.length*100)+' %',avrN1(acum/tl.length*100)+' %'];});
+    if(dr.length>15){const r=dr.slice(15).reduce((s,[,o])=>({t:s.t+o.t,a:s.a+o.a,r:s.r+o.r}),{t:0,a:0,r:0});filas.push(['OTRAS CAUSAS ('+(dr.length-15)+')','',r.t,r.a,r.r,avrN1(r.t/tl.length*100)+' %','100,0 %']);}
+    tabla(['Descripción del problema','Tipo','Total','Activas','Reparadas','%','% acum.'],filas,RED,{columnStyles:{0:{cellWidth:62}}});
+    // 5) Detalle: cada avería filtrada
+    sec('DETALLE DE AVERÍAS ('+av.length+')',[100,116,139]);
+    const det=av.slice().sort((a,b)=>(b.fc||0)-(a.fc||0));
+    tabla(['Interno','Marca','Modelo','Arribo','Instancia','Descripción','Grado','Carga','Estado','Días'],
+      det.map(a=>[a.interno,AVR_MARCA_L[a.marca]||a.marca,a.modelo,a.arrD?avrDM(a.arrD):'—',AVR_INST_L[a.inst]||a.inst,a.desc,a.grado||'—',a.fc?avrDM(a.fc)+'/'+String(a.fc.getFullYear()).slice(2):'—',a.est,a.dias==null?'—':a.dias]),
+      [100,116,139],{styles:{fontSize:6.8,cellPadding:{top:1.4,bottom:1.4,left:1.8,right:1.8},textColor:DARK,lineColor:BORDER,lineWidth:.1},headStyles:{fillColor:[100,116,139],textColor:[255,255,255],fontStyle:'bold',fontSize:6.6},columnStyles:{2:{cellWidth:24},5:{cellWidth:48}}});
+  }
+  const pages=doc.internal.getNumberOfPages();
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);doc.line(M,285,W-M,285);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...LIGHT);
+    doc.text(doc.splitTextToSize('Informe de averías · '+filtros.join(' · '),W-M*2-30)[0],M,289.5);doc.text('Página '+i+' de '+pages,W-M,289.5,{align:'right'});}
+  doc.save('Informe_averias_'+avrTD2(ds).split('-').reverse().join('-')+'_al_'+avrTD2(hs).split('-').reverse().join('-')+(avrMarca?'_'+(AVR_MARCA_L[avrMarca]||avrMarca):'')+'.pdf');
 }
 // Pareto: averías por descripción de mayor a menor + % acumulado (eje derecho)
 function avrPareto(id,labels,vals){
