@@ -1325,8 +1325,18 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
   <div id="tab-avr">
     <!-- Filter bar -->
     <div class="fbar" id="avr-fbar" style="display:none">
-      <div class="fgroup"><div class="flbl" title="Se toman los autos arribados entre estas fechas y todas sus averías desde el arribo hasta hoy">Arribados desde</div><input type="date" id="avr-desde" onchange="avrRecalc()"></div>
-      <div class="fgroup"><div class="flbl">Hasta</div><input type="date" id="avr-hasta" onchange="avrRecalc()"></div>
+      <div class="fgroup"><div class="flbl" title="Se toman los autos arribados entre estas fechas y todas sus averías desde el arribo hasta hoy">Arribados desde</div><input type="date" id="avr-desde" onchange="avrFechaManual()"></div>
+      <div class="fgroup"><div class="flbl">Hasta</div><input type="date" id="avr-hasta" onchange="avrFechaManual()"></div>
+      <div class="fgroup">
+        <div class="flbl" title="Elegí uno o varios meses de arribo: completa Desde y Hasta y el gráfico Mes a mes los compara">Mes</div>
+        <div style="position:relative;display:inline-block" id="avr-mes-wrap">
+          <button onclick="avrToggleMes(event)" class="msb" style="min-width:120px" aria-haspopup="true"><span id="avr-mes-lbl">— elegir —</span></button>
+          <div id="avr-mes-menu" style="display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:300;background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:180px;max-height:280px;overflow-y:auto;box-shadow:var(--shadow-md)">
+            <div class="mshdr"><button onclick="avrMesNinguno()" class="mssm">Ninguno</button></div>
+            <div id="avr-mes-checks" style="padding:6px 4px"></div>
+          </div>
+        </div>
+      </div>
       <div class="chart-chip" id="avr-chart-chip" onclick="avrClearChartFilter()" style="display:none;align-self:flex-end;margin-bottom:6px">📊 <span id="avr-chart-chip-lbl"></span> <span style="opacity:.55">✕</span></div>
       <button class="clrbtn" onclick="avrLimpiar()" style="margin-left:auto;align-self:flex-end">↺ Mes en curso</button>
     </div>
@@ -1360,6 +1370,9 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><select id="avr-t-inst" aria-label="Instancia de carga" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px;font-family:inherit" onchange="avrTablaInst=this.value;avrRecalc()"><option value="">Todas las instancias</option><option value="Arribo">Arribo</option><option value="Estadia">Estadía</option><option value="Retornos y Egresos">Retornos y Egresos</option><option value="Entrega">Entrega</option></select></div>
           <div style="position:relative;height:320px"><canvas id="avr-c-pareto" aria-label="Pareto de averías por descripción del problema"></canvas></div>
         </div>
+
+        <div class="stitle"><span class="sdot" style="background:var(--accent)"></span>Mes a mes <em id="avr-mm-lbl">Tocá un mes para filtrar</em></div>
+        <div class="cc" style="margin-bottom:14px"><div class="ctitle">% de arribados de cada mes con avería</div><div class="ch300"><canvas id="avr-c-mes" aria-label="Porcentaje de arribados con avería de arribo y de estadía por mes"></canvas></div><div class="avr-nota" style="margin:8px 0 0">La estadía de los últimos meses todavía puede subir: esos autos llevan menos días en el predio.</div></div>
 
         <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Instancia y marca <em>Tocá una barra para filtrar</em></div>
         <div class="crow c2">
@@ -2454,7 +2467,7 @@ function avrDatos(ds,hs){
     const x=arr.get(o.interno);
     if(!x){if(enP(o.fc))fuera++;return;}   // auto que no arribó en el período
     if(!o.fc||o.fc<x.dia)return;           // cargada antes de su arribo: es de otra estadía
-    o.sem=avrSem(x.fe);av.push(o);         // semana = la del arribo del auto
+    o.sem=avrSem(x.fe);o.mes=avrTD2(x.fe).slice(0,7);av.push(o); // semana y mes = los del arribo del auto
   };
   avrRaw.forEach(r=>{
     const est=avrGV(r,'Ultimo Estado');if(est&&!/reparad/i.test(est))return;
@@ -2475,8 +2488,8 @@ function avrDatos(ds,hs){
 function avrFiltra(B,f){
   if(!f||!f.key)return B;
   const k=f.key,v=f.val;
-  const av=B.av.filter(a=>k==='inst'?a.inst===v:k==='marca'?a.marca===v:k==='grupo'?a.grupo===v:k==='grado'?a.grado===v:k==='semana'?a.sem===v:k==='modelo'?a.modelo===v:true);
-  const arr=k==='marca'?B.arr.filter(x=>x.marca===v):k==='semana'?B.arr.filter(x=>avrSem(x.fe)===v):k==='modelo'?B.arr.filter(x=>x.modelo===v):B.arr;
+  const av=B.av.filter(a=>k==='inst'?a.inst===v:k==='marca'?a.marca===v:k==='grupo'?a.grupo===v:k==='grado'?a.grado===v:k==='semana'?a.sem===v:k==='modelo'?a.modelo===v:k==='mes'?a.mes===v:true);
+  const arr=k==='marca'?B.arr.filter(x=>x.marca===v):k==='semana'?B.arr.filter(x=>avrSem(x.fe)===v):k==='modelo'?B.arr.filter(x=>x.modelo===v):k==='mes'?B.arr.filter(x=>avrTD2(x.fe).slice(0,7)===v):B.arr;
   return Object.assign({},B,{av,arr});
 }
 function avrKpis(B){
@@ -2496,6 +2509,34 @@ function avrPeriodo(){
   return{ds:dv?new Date(dv+'T00:00:00'):new Date(h.getFullYear(),h.getMonth(),1),hs:hv?new Date(hv+'T23:59:59'):new Date(h.getFullYear(),h.getMonth()+1,0,23,59,59)};
 }
 function avrMesEnCurso(){const h=new Date();document.getElementById('avr-desde').value=avrTD2(new Date(h.getFullYear(),h.getMonth(),1));document.getElementById('avr-hasta').value=avrTD2(new Date(h.getFullYear(),h.getMonth()+1,0));}
+// ── Selector de meses de arribo (uno o varios) ──
+let avrMeses=[],avrMesesKey='';
+const AVR_MES_N=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function avrMesL(ym,corto){const[y,m]=ym.split('-');return AVR_MES_N[+m-1]+' '+(corto?y.slice(2):y);}
+function avrMesesDisp(){ // meses con arribos de las marcas del tablero
+  const s=new Set();if(typeof mvdAll!=='undefined')mvdAll.forEach(r=>{if(r.fe&&avrU(r.mot)==='ARRIBO DE UNIDAD'&&AVR_MARCAS.includes(avrU(r.marca)))s.add(avrTD2(r.fe).slice(0,7));});
+  return[...s].sort();
+}
+function avrMesFill(disp){
+  const box=document.getElementById('avr-mes-checks'),key=disp.join(',');
+  // La lista se arma solo si cambian los meses disponibles; si no, se actualizan las tildes (no salta mientras está abierta)
+  if(key!==avrMesesKey){avrMesesKey=key;
+    box.innerHTML=disp.slice().reverse().map(m=>`<label class="msopt"><input type="checkbox" value="${m}" onchange="avrOnMes()"><span>${avrMesL(m)}</span></label>`).join('')||'<div style="padding:8px 10px;color:var(--text-dim);font-size:12px">Sin arribos cargados</div>';}
+  box.querySelectorAll('input').forEach(i=>{i.checked=avrMeses.includes(i.value);});
+  ST('avr-mes-lbl',!avrMeses.length?'— elegir —':avrMeses.length===1?avrMesL(avrMeses[0]):avrMeses.length+' meses');
+}
+function avrSetMeses(ms){
+  avrMeses=ms.slice().sort();
+  if(avrMeses.length){const[y1,m1]=avrMeses[0].split('-').map(Number),[y2,m2]=avrMeses[avrMeses.length-1].split('-').map(Number);
+    document.getElementById('avr-desde').value=avrTD2(new Date(y1,m1-1,1));document.getElementById('avr-hasta').value=avrTD2(new Date(y2,m2,0));}
+  if(avrChartFilter.key==='mes')avrChartFilter={key:null,val:null},document.getElementById('avr-chart-chip').style.display='none';
+  avrRecalc();
+}
+function avrOnMes(){avrSetMeses([...document.querySelectorAll('#avr-mes-checks input:checked')].map(i=>i.value));}
+function avrMesNinguno(){avrMeses=[];avrRecalc();}
+function avrFechaManual(){avrMeses=[];avrRecalc();} // fechas a mano: ya no corresponden a los meses tildados
+function avrToggleMes(e){e.stopPropagation();const m=document.getElementById('avr-mes-menu');m.style.display=m.style.display==='none'?'block':'none';}
+document.addEventListener('click',e=>{const d=document.getElementById('avr-mes-wrap');if(d&&!d.contains(e.target))document.getElementById('avr-mes-menu').style.display='none';});
 
 document.getElementById('avr-fi').addEventListener('change',function(e){
   const f=e.target.files[0];if(!f)return;
@@ -2509,7 +2550,7 @@ function avrInit(){
   if(!document.getElementById('avr-desde').value)avrMesEnCurso();
   document.getElementById('avr-fbar').style.display='flex';
 }
-function avrLimpiar(){avrMesEnCurso();avrTablaInst='';const s=document.getElementById('avr-t-inst');if(s)s.value='';avrChartFilter={key:null,val:null};const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';avrRecalc();}
+function avrLimpiar(){avrMeses=[];avrMesEnCurso();avrTablaInst='';const s=document.getElementById('avr-t-inst');if(s)s.value='';avrChartFilter={key:null,val:null};const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';avrRecalc();}
 function avrSetChartFilter(key,val,lbl){
   avrChartFilter={key,val};
   const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='inline-flex';
@@ -2588,6 +2629,21 @@ function avrRecalc(){
     {label:'Averías de arribo',color:AVR_COL.avA,data:sems.map(s=>cnt(B.av,a=>a.inst==='Arribo'&&a.sem===s))},
     {label:'Averías de estadía',color:AVR_COL.avE,data:sems.map(s=>cnt(B.av,a=>a.inst==='Estadia'&&a.sem===s))}
   ],{key:'semana',vals:sems,chip:v=>'Semana del '+avrDM(new Date(v+'T00:00:00'))});
+  // 5b) Mes a mes: % de arribados de cada mes con avería de arribo y de estadía.
+  // Meses tildados (2 o más); si no, los meses de Desde/Hasta; si es uno solo, los últimos 6 hasta ese mes.
+  const disp=avrMesesDisp();avrMesFill(disp);
+  const ymD=avrTD2(ds).slice(0,7),ymH=avrTD2(hs).slice(0,7);
+  let mms=avrMeses.length>=2?avrMeses.slice():disp.filter(m=>m>=ymD&&m<=ymH);
+  if(mms.length<2)mms=disp.filter(m=>m<=ymH).slice(-6);
+  const mmK=mms.map(m=>{const[y,mo]=m.split('-').map(Number);return avrKpis(avrDatos(new Date(y,mo-1,1),new Date(y,mo,0,23,59,59)));});
+  ST('avr-mm-lbl',(avrMeses.length>=2?'Meses elegidos':'Últimos '+mms.length+' meses')+' · tocá un mes para filtrar');
+  avrMk('avr-c-mes',mms.map(m=>avrMesL(m,true)),[
+    {label:'Con avería de arribo',color:AVR_COL.avA,data:mmK.map(k=>k.pct==null?0:+k.pct.toFixed(1))},
+    {label:'Con avería de estadía',color:AVR_COL.avE,data:mmK.map(k=>k.pctEA==null?0:+k.pctEA.toFixed(1))}
+  ],{key:'mes',vals:mms,chip:v=>'Arribados en '+avrMesL(v),lbl:(i,di,v)=>avrN1(v)+' %',
+    tip:(i,di,v)=>' '+(di===0?'Arribo: ':'Estadía: ')+avrN1(v)+' % · '+(di===0?mmK[i].conAv:mmK[i].conE)+' de '+mmK[i].arr+' arribados',
+    // Un mes fuera de Desde/Hasta no se puede filtrar: se pasa a ese mes
+    click:v=>{if(v<ymD||v>ymH){avrSetMeses([v]);return true;}return false;}});
   // 6) Top 12 modelos por averías
   const mc={};B.av.forEach(a=>{if(a.modelo)mc[a.modelo]=(mc[a.modelo]||0)+1;});
   const mods=Object.entries(mc).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);
@@ -2635,7 +2691,7 @@ function avrMk(id,labels,datasets,o){
       tooltip:o.tip?{callbacks:{label:c=>o.tip(c.dataIndex,c.datasetIndex,c.raw)}}:{}},
     scales:{x:{stacked:!!o.stacked,beginAtZero:true,grid:{color:h?grid:'transparent'},ticks:{color:lbl,font:{size:11}}},y:{stacked:!!o.stacked,beginAtZero:true,grid:{color:h?'transparent':grid},ticks:{color:lbl,font:{size:11}}}},
     // Se difiere: el recálculo destruye este mismo gráfico y Chart.js todavía está procesando el click
-    onClick(evt,els){if(!els.length)return;const v=vals[els[0].index];setTimeout(()=>{if(avrChartFilter.key===key&&avrChartFilter.val===v)avrClearChartFilter();else avrSetChartFilter(key,v,o.chip?o.chip(v):v);},0);},
+    onClick(evt,els){if(!els.length)return;const v=vals[els[0].index];setTimeout(()=>{if(o.click&&o.click(v))return;if(avrChartFilter.key===key&&avrChartFilter.val===v)avrClearChartFilter();else avrSetChartFilter(key,v,o.chip?o.chip(v):v);},0);},
     onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}},
     plugins:[{id:'avrLbl',afterDatasetsDraw(ch){const{ctx}=ch;ctx.save();ctx.fillStyle=gc().lbl;ctx.font='600 11px Inter';
       ch.data.labels.forEach((_,i)=>{
