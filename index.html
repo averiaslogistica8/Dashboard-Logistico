@@ -7524,10 +7524,12 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     var m=txt.match(/^(-?)(\d{1,7})(?:([.,])(\d{1,2}))?(%?)$/);if(!m)return;
     var dec=m[4]?m[4].length:0,sep=m[3]||'.',target=parseFloat(m[2]+(m[4]?'.'+m[4]:''));
     if(!isFinite(target)||target===0||target>=1e7)return;
-    var t0=null,dur=700;fxBusy++;
+    var t0=null,dur=700,last=el.textContent;fxBusy++;
     function step(ts){
+      /* Si el tablero escribió otro valor mientras contaba, se corta: si no, al terminar pisaba el dato nuevo con el viejo */
+      if(el.textContent!==last){fxBusy--;if(!fxBusy)schedule();return;}
       if(t0===null)t0=ts;var p=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-p,3),v=target*e;
-      el.textContent=p>=1?txt:(m[1]+v.toFixed(dec).replace('.',sep)+m[5]);
+      el.textContent=p>=1?txt:(m[1]+v.toFixed(dec).replace('.',sep)+m[5]);last=el.textContent;
       if(p<1)requestAnimationFrame(step);else{fxBusy--;if(!fxBusy)schedule();}
     }
     requestAnimationFrame(step);
