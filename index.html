@@ -1339,6 +1339,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           </div>
         </div>
       </div>
+      <div class="fgroup"><div class="flbl">Marca</div><select id="avr-marca" onchange="avrSetMarca(this.value)"><option value="">Todas</option><option value="FORD">Ford</option><option value="VOLKSWAGEN">Volkswagen</option><option value="CHEVROLET">Chevrolet</option><option value="AUDI">Audi</option></select></div>
       <div class="chart-chip" id="avr-chart-chip" onclick="avrClearChartFilter()" style="display:none;align-self:flex-end;margin-bottom:6px">📊 <span id="avr-chart-chip-lbl"></span> <span style="opacity:.55">✕</span></div>
       <button class="clrbtn" onclick="avrLimpiar()" style="margin-left:auto;align-self:flex-end">↺ Mes en curso</button>
     </div>
@@ -2459,10 +2460,10 @@ function avrDatos(ds,hs){
     const i=String(r.interno||'').trim();if(!i)return;
     const p=arr.get(i);if(!p||r.fe<p.fe)arr.set(i,{interno:i,marca:m,modelo:avrModelo(r.modelo),fe:r.fe,dia:new Date(r.fe.getFullYear(),r.fe.getMonth(),r.fe.getDate())});
   });
-  const av=[],repK=new Set();let fuera=0;
+  const av=[],repK=new Set(),fueraM={};let fuera=0;
   const toma=o=>{
     const x=arr.get(o.interno);
-    if(!x){if(enP(o.fc))fuera++;return;}   // auto que no arribó en el período
+    if(!x){if(enP(o.fc)){fuera++;fueraM[o.marca]=(fueraM[o.marca]||0)+1;}return;} // auto que no arribó en el período
     if(!o.fc||o.fc<x.dia)return;           // cargada antes de su arribo: es de otra estadía
     o.sem=avrSem(x.fe);o.mes=avrTD2(x.fe).slice(0,7);av.push(o); // semana y mes = los del arribo del auto
   };
@@ -2479,7 +2480,7 @@ function avrDatos(ds,hs){
     if(!fc||repK.has((r.chasis||'')+'|'+desc+'|'+fc.getTime()))return; // si ya figura como reparada, cuenta una vez
     toma({marca:avrU(r.marca),interno:String(r.interno||'').trim(),modelo:avrModelo(r.modelo),fc,desc,grupo:avrGrupo(desc),grado:avrGrado(r.grado),inst:avrInstN(r.inst),est:'Activa',dias:dias(fc,hoy)});
   });
-  return{av,arr:[...arr.values()],fuera,hayAct:act.length>0,actInst,hayMov:typeof mvdAll!=='undefined'&&mvdAll.length>0};
+  return{av,arr:[...arr.values()],fuera,fueraM,hayAct:act.length>0,actInst,hayMov:typeof mvdAll!=='undefined'&&mvdAll.length>0};
 }
 // Filtro por click en un gráfico. Los arribados solo se filtran por marca, semana y modelo (son los datos que tienen).
 function avrFiltra(B,f){
@@ -2487,8 +2488,12 @@ function avrFiltra(B,f){
   const k=f.key,v=f.val;
   const av=B.av.filter(a=>k==='inst'?a.inst===v:k==='marca'?a.marca===v:k==='grupo'?a.grupo===v:k==='grado'?a.grado===v:k==='semana'?a.sem===v:k==='modelo'?a.modelo===v:k==='mes'?a.mes===v:true);
   const arr=k==='marca'?B.arr.filter(x=>x.marca===v):k==='semana'?B.arr.filter(x=>avrSem(x.fe)===v):k==='modelo'?B.arr.filter(x=>x.modelo===v):k==='mes'?B.arr.filter(x=>avrTD2(x.fe).slice(0,7)===v):B.arr;
-  return Object.assign({},B,{av,arr});
+  return Object.assign({},B,{av,arr},k==='marca'?{fuera:(B.fueraM||{})[v]||0}:{});
 }
+// Filtro fijo por marca (lista "Marca" de la barra). Tocar una barra del gráfico de marcas también lo cambia.
+let avrMarca='';
+function avrSetMarca(m){avrMarca=m||'';const s=document.getElementById('avr-marca');if(s)s.value=avrMarca;avrRecalc();}
+function avrDatosM(ds,hs){const B=avrDatos(ds,hs);return avrMarca?avrFiltra(B,{key:'marca',val:avrMarca}):B;}
 function avrKpis(B){
   const arrSet=new Set(B.arr.map(x=>x.interno));
   const A=B.av.filter(a=>a.inst==='Arribo'),E=B.av.filter(a=>a.inst==='Estadia');
@@ -2548,7 +2553,7 @@ function avrInit(){
   if(!document.getElementById('avr-desde').value)avrMesEnCurso();
   document.getElementById('avr-fbar').style.display='flex';
 }
-function avrLimpiar(){avrMeses=[];avrMesEnCurso();avrTablaInst='';const s=document.getElementById('avr-t-inst');if(s)s.value='';avrChartFilter={key:null,val:null};const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';avrRecalc();}
+function avrLimpiar(){avrMeses=[];avrMarca='';const sm=document.getElementById('avr-marca');if(sm)sm.value='';avrMesEnCurso();avrTablaInst='';const s=document.getElementById('avr-t-inst');if(s)s.value='';avrChartFilter={key:null,val:null};const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='none';avrRecalc();}
 function avrSetChartFilter(key,val,lbl){
   avrChartFilter={key,val};
   const chip=document.getElementById('avr-chart-chip');if(chip)chip.style.display='inline-flex';
@@ -2568,10 +2573,11 @@ function avrRecalc(){
   document.getElementById('avr-fbar').style.display='flex';
   emp.style.display='none';dash.style.display='block';
   const{ds,hs}=avrPeriodo();
-  const base=avrDatos(ds,hs);                       // sin filtro de gráfico: lo usan los gráficos
+  const base0=avrDatos(ds,hs);                      // todas las marcas: solo para el gráfico de marcas
+  const base=avrMarca?avrFiltra(base0,{key:'marca',val:avrMarca}):base0; // con la marca elegida, sin filtro de gráfico
   const data=avrFiltra(base,avrChartFilter);        // con filtro de gráfico: KPIs y tabla
   const K=avrKpis(data);
-  ST('avr-per-lbl',avrDM(ds)+' al '+avrDM(hs)+'/'+hs.getFullYear());
+  ST('avr-per-lbl',avrDM(ds)+' al '+avrDM(hs)+'/'+hs.getFullYear()+(avrMarca?' · '+(AVR_MARCA_L[avrMarca]||avrMarca):''));
   // Avisos de datos faltantes
   const av=[];
   if(!base.hayAct)av.push('No hay reporte de averías activas cargado: se muestran solo las reparadas. Cargalo con “Cargar reportes”.');
@@ -2601,15 +2607,18 @@ function avrRecalc(){
   ],{key:'inst',vals:insts,stacked:true,chip:v=>'Instancia: '+(AVR_INST_L[v]||v)});
   // 2) % de arribados con avería de arribo por marca
   const autosA=new Set(B.av.filter(a=>a.inst==='Arribo').map(a=>a.interno));
-  const mPctDe=m=>{const t=cnt(B.arr,x=>x.marca===m);return t?cnt(B.arr,x=>x.marca===m&&autosA.has(x.interno))/t:0;};
-  const marcas=AVR_MARCAS.filter(m=>B.arr.some(x=>x.marca===m)).sort((x,y)=>mPctDe(y)-mPctDe(x)); // mayor % primero
-  const mCon=marcas.map(m=>cnt(B.arr,x=>x.marca===m&&autosA.has(x.interno))),mTot=marcas.map(m=>cnt(B.arr,x=>x.marca===m));
+  // Siempre las 4 marcas (base0) para poder comparar; la elegida en la lista queda resaltada
+  const B0=base0,autosA0=new Set(B0.av.filter(a=>a.inst==='Arribo').map(a=>a.interno));
+  const mPctDe=m=>{const t=cnt(B0.arr,x=>x.marca===m);return t?cnt(B0.arr,x=>x.marca===m&&autosA0.has(x.interno))/t:0;};
+  const marcas=AVR_MARCAS.filter(m=>B0.arr.some(x=>x.marca===m)).sort((x,y)=>mPctDe(y)-mPctDe(x)); // mayor % primero
+  const mCon=marcas.map(m=>cnt(B0.arr,x=>x.marca===m&&autosA0.has(x.interno))),mTot=marcas.map(m=>cnt(B0.arr,x=>x.marca===m));
   const mPct=marcas.map((m,i)=>mTot[i]?mCon[i]/mTot[i]*100:0);
   avrMk('avr-c-marca',marcas.map(m=>AVR_MARCA_L[m]||m),[
     {label:'Con avería de arribo',color:AVR_COL.avA,data:mCon},
     {label:'Sin avería de arribo',color:AVR_COL.sin,data:mCon.map((c,i)=>mTot[i]-c)}
-  ],{key:'marca',vals:marcas,stacked:true,lbl:i=>avrN1(mPct[i])+' %',chip:v=>'Marca: '+(AVR_MARCA_L[v]||v),
-    tip:(i,di,v)=>' '+v+' autos ('+avrN1(mTot[i]?v/mTot[i]*100:0)+' %) de '+mTot[i]+' arribados'});
+  ],{key:'marca',vals:marcas,stacked:true,lbl:i=>avrN1(mPct[i])+' %',sel:avrMarca||null,
+    tip:(i,di,v)=>' '+v+' autos ('+avrN1(mTot[i]?v/mTot[i]*100:0)+' %) de '+mTot[i]+' arribados',
+    click:v=>{avrSetMarca(v===avrMarca?'':v);return true;}}); // tocar una marca la elige en la lista (y otra vez la saca)
   // 3) Por tipo: Arribo vs Estadía
   const grupos=AVR_GRUPOS.slice().sort((x,y)=>cnt(B.av,a=>a.grupo===y&&(a.inst==='Arribo'||a.inst==='Estadia'))-cnt(B.av,a=>a.grupo===x&&(a.inst==='Arribo'||a.inst==='Estadia'))); // de mayor a menor
   avrMk('avr-c-grupo',grupos,[
@@ -2634,7 +2643,7 @@ function avrRecalc(){
   const ymD=avrTD2(ds).slice(0,7),ymH=avrTD2(hs).slice(0,7);
   let mms=avrMeses.length>=2?avrMeses.slice():disp.filter(m=>m>=ymD&&m<=ymH);
   if(mms.length<2)mms=disp.filter(m=>m<=ymH).slice(-6);
-  const mmK=mms.map(m=>{const[y,mo]=m.split('-').map(Number);return avrKpis(avrDatos(new Date(y,mo-1,1),new Date(y,mo,0,23,59,59)));});
+  const mmK=mms.map(m=>{const[y,mo]=m.split('-').map(Number);return avrKpis(avrDatosM(new Date(y,mo-1,1),new Date(y,mo,0,23,59,59)));});
   ST('avr-mm-lbl',(avrMeses.length>=2?'Meses elegidos':'Últimos '+mms.length+' meses')+' · tocá un mes para filtrar');
   avrMk('avr-c-mes',mms.map(m=>avrMesL(m,true)),[
     {label:'Con avería de arribo',color:AVR_COL.avA,data:mmK.map(k=>k.pct==null?0:+k.pct.toFixed(1))},
@@ -2682,7 +2691,7 @@ function avrPareto(id,labels,vals){
 // Gráfico de barras con click para filtrar. o: {key, vals, stacked, h, lbl(i,di,v), tip(i,di,v), chip(v)}
 function avrMk(id,labels,datasets,o){
   DC(id);const el=document.getElementById(id);if(!el)return;
-  const{grid,lbl}=gc(),key=o.key,vals=o.vals||labels,f=avrChartFilter.key===key?avrChartFilter.val:null,h=!!o.h;
+  const{grid,lbl}=gc(),key=o.key,vals=o.vals||labels,f=avrChartFilter.key===key?avrChartFilter.val:(o.sel||null),h=!!o.h;
   datasets.forEach(ds=>{const cs=ds.colors||vals.map(()=>ds.color);ds.backgroundColor=cs.map((c,i)=>f==null||vals[i]===f?c+'cc':c+'26');ds.borderColor=cs.map((c,i)=>f==null||vals[i]===f?c:c+'26');ds.borderWidth=1;ds.borderRadius=4;delete ds.color;delete ds.colors;});
   const draw=(ctx,b,t)=>{if(h){ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,b.x+4,b.y);}else{ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(t,b.x,b.y-3);}};
   AC[id]=new Chart(el,{type:'bar',data:{labels,datasets},options:{indexAxis:h?'y':'x',responsive:true,maintainAspectRatio:false,layout:{padding:h?{right:70}:{top:20}},
