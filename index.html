@@ -6483,6 +6483,16 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const pm = Object.keys(by).filter(k => k.startsWith(prevM)).reduce((s, k) => s + by[k], 0);
       out.avr = { by, day, tot, avg, pm, serie: days.map(k => by[k] || 0) };
     }
+    // Averías activas en unidades patentadas o facturadas (reporte de activas; mismo criterio de estado comercial que Gestión)
+    const ava = (typeof avrActivas === 'function') ? avrActivas() : [];
+    if (ava.length) {
+      const fp = { Patentado: { n: 0, u: new Set() }, Facturado: { n: 0, u: new Set() } };
+      ava.forEach(r => {
+        const com = String(r.dominio || '').trim() ? 'Patentado' : /^\d{1,2}\/\d{1,2}\/\d{4}/.test(String(r.ffact || '').trim()) ? 'Facturado' : null;
+        if (com) { fp[com].n++; fp[com].u.add(r.chasis || r.interno); }
+      });
+      out.ava = { n: fp.Patentado.n + fp.Facturado.n, u: fp.Patentado.u.size + fp.Facturado.u.size, pat: fp.Patentado.n, fac: fp.Facturado.n, uPat: fp.Patentado.u.size, uFac: fp.Facturado.u.size };
+    }
 
     // ── MOVIMIENTOS 0km (por Fecha de Pedido, sin estimados)
     if (typeof mvdAll !== 'undefined' && mvdAll.length) {
@@ -6657,10 +6667,10 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       cards.push(card('#06b6d4', '🏭', 'Stock en predio', fmt(s.total), s.corte ? 'unidades 0km · cierre ' + dmy(s.corte) : 'unidades 0km · foto actual', '', spark(s.serie, false), stats, 'stk', (note ? note + '<br>' : '') + (s.corte ? 'La fecha del corte es la de subida del archivo, no necesariamente la del cierre real.' : '')));
     } else cards.push(card('#06b6d4', '🏭', 'Stock en predio', '—', 'sin datos cargados', '', '', [], 'stk'));
 
-    if (D.avr) cards.push(card('#ef4444', '🔧', 'Averías', fmt(D.avr.day), 'reparadas en el día', chip(D.avr.day, D.avr.avg), spark(D.avr.serie),
-      [[fmt(D.avr.tot), 'reparadas en el mes'], [D.avr.avg.toFixed(1), 'prom/día'], [fmt(D.avr.pm), 'mes anterior']], 'avr',
-      'Reparadas = con Tipo de Cierre · por Fecha Último Estado'));
-    else cards.push(card('#ef4444', '🔧', 'Averías', '—', 'sin datos cargados', '', '', [], 'avr'));
+    if (D.ava) cards.push(card('#ef4444', '🔧', 'Averías', fmt(D.ava.n), 'activas en patentados y facturados', '', '',
+      [[fmt(D.ava.pat), 'en patentados'], [fmt(D.ava.fac), 'en facturados'], [fmt(D.ava.u), D.ava.u === 1 ? 'unidad' : 'unidades']], 'avr',
+      `Foto del último reporte de averías activas · ${fmt(D.ava.uPat)} patentado${D.ava.uPat === 1 ? '' : 's'} y ${fmt(D.ava.uFac)} facturado${D.ava.uFac === 1 ? '' : 's'} con averías sin reparar`));
+    else cards.push(card('#ef4444', '🔧', 'Averías', '—', 'sin reporte de averías activas', '', '', [], 'avr'));
 
     if (D.mov) cards.push(card('#8b5cf6', '📦', 'Movimientos 0km', fmt(D.mov.day), 'movimientos del día', chip(D.mov.day, D.mov.avg), spark(D.mov.serie),
       [[fmt(D.mov.cat.tras || 0), 'traslados'], [fmt(D.mov.cat.ingr || 0), 'ingresos'], [fmt(D.mov.cat.rein || 0), 'reingresos']], 'mov',
@@ -6812,7 +6822,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   // ════════════════════════════════════════════════════════════════
   let sig = '', tmr = null;
   const visible = () => { const t = $('tab-inicio'); return t && t.style.display !== 'none'; };
-  const signature = () => [typeof aliAll !== 'undefined' ? aliAll.length : 0, typeof avrRaw !== 'undefined' ? avrRaw.length : 0, typeof stkAll !== 'undefined' ? stkAll.length : 0, typeof mvdAll !== 'undefined' ? mvdAll.length : 0, typeof histRows !== 'undefined' ? histRows.length : 0, ymdSel(), Object.keys(SRC).map(k => SRC[k].state + SRC[k].at).join(','), Math.floor(Date.now() / 6e4)].join('|');
+  const signature = () => [typeof aliAll !== 'undefined' ? aliAll.length : 0, typeof avrRaw !== 'undefined' ? avrRaw.length : 0, typeof stkAll !== 'undefined' ? stkAll.length : 0, typeof mvdAll !== 'undefined' ? mvdAll.length : 0, typeof histRows !== 'undefined' ? histRows.length : 0, typeof avrActivas === 'function' ? avrActivas().length : 0, ymdSel(), Object.keys(SRC).map(k => SRC[k].state + SRC[k].at).join(','), Math.floor(Date.now() / 6e4)].join('|');
   function refreshSoon() { clearTimeout(tmr); tmr = setTimeout(() => { sig = ''; if (visible()) tick(); }, 60); }
   function tick() { const s = signature(); if (s !== sig) { sig = s; try { exRender(); } catch (e) { console.error(e); } } }
   setInterval(() => { if (visible()) tick(); }, 1200);
