@@ -6492,6 +6492,21 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
         if (com) { fp[com].n++; fp[com].u.add(r.chasis || r.interno); }
       });
       out.ava = { n: fp.Patentado.n + fp.Facturado.n, u: fp.Patentado.u.size + fp.Facturado.u.size, pat: fp.Patentado.n, fac: fp.Facturado.n, uPat: fp.Patentado.u.size, uFac: fp.Facturado.u.size };
+      // Serie de los últimos 14 días hábiles, reconstruida: una avería cuenta en el día d si ya estaba cargada, todavía no estaba
+      // reparada (Fecha Último Estado de las reparadas) y el auto ya estaba facturado o patentado (Fecha Factura / Fecha de Dominio).
+      const it = [], visto = new Set(), fin = k => { const d = parseYmd(k); d.setHours(23, 59, 59, 999); return d; };
+      // Las activas entran todas (igual que el número grande); una reparada que también figura como activa no se cuenta dos veces.
+      const add = (chasis, desc, fc, rep, ffac, fdom, dominio) => {
+        if (!fc) return; const key = (chasis || '') + '|' + (desc || '') + '|' + fc.getTime(); if (rep && visto.has(key)) return; visto.add(key);
+        const fcom = [ffac, fdom].filter(Boolean).sort((a, b) => a - b)[0] || (dominio ? fc : null); // con dominio sin fecha: desde la carga
+        if (fcom) it.push({ fc, rep, fcom });
+      };
+      ava.forEach(r => add(r.chasis, r.desc, avrPF(r.fcarga), null, avrPF(r.ffact), avrPF(r.fdom), String(r.dominio || '').trim()));
+      if (typeof avrRaw !== 'undefined') avrRaw.forEach(r => {
+        if (!/reparad/i.test(avrGV(r, 'Ultimo Estado') || '')) return;
+        add(avrGV(r, 'Chasis'), avrGV(r, 'Desc. del Problema'), avrPF(avrGV(r, 'Fecha de Carga')), avrPF(avrGV(r, 'Fecha Ultimo Estado')) || new Date(0), avrPF(avrGV(r, 'Fecha Factura')), avrPF(avrGV(r, 'Fecha de Dominio')), String(avrGV(r, 'Dominio') || '').trim());
+      });
+      out.ava.serie = days.map(k => { const d = fin(k); return it.filter(x => x.fc <= d && x.fcom <= d && !(x.rep && x.rep <= d)).length; });
     }
 
     // ── MOVIMIENTOS 0km (por Fecha de Pedido, sin estimados)
@@ -6667,7 +6682,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       cards.push(card('#06b6d4', '🏭', 'Stock en predio', fmt(s.total), s.corte ? 'unidades 0km · cierre ' + dmy(s.corte) : 'unidades 0km · foto actual', '', spark(s.serie, false), stats, 'stk', (note ? note + '<br>' : '') + (s.corte ? 'La fecha del corte es la de subida del archivo, no necesariamente la del cierre real.' : '')));
     } else cards.push(card('#06b6d4', '🏭', 'Stock en predio', '—', 'sin datos cargados', '', '', [], 'stk'));
 
-    if (D.ava) cards.push(card('#ef4444', '🔧', 'Averías', fmt(D.ava.n), 'activas en patentados y facturados', '', '',
+    if (D.ava) cards.push(card('#ef4444', '🔧', 'Averías', fmt(D.ava.n), 'activas en patentados y facturados', '', spark(D.ava.serie, false),
       [[fmt(D.ava.pat), 'en patentados'], [fmt(D.ava.fac), 'en facturados'], [fmt(D.ava.u), D.ava.u === 1 ? 'unidad' : 'unidades']], 'avr',
       `Foto del último reporte de averías activas · ${fmt(D.ava.uPat)} patentado${D.ava.uPat === 1 ? '' : 's'} y ${fmt(D.ava.uFac)} facturado${D.ava.uFac === 1 ? '' : 's'} con averías sin reparar`));
     else cards.push(card('#ef4444', '🔧', 'Averías', '—', 'sin reporte de averías activas', '', '', [], 'avr'));
