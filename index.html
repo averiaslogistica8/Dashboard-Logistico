@@ -3387,6 +3387,11 @@ function movToDate(d){if(!d)return'';return d.toISOString().slice(0,10);}
 function movFechaConteo(r,c){c=c||window._movCols;return movParseDate(r[c.fechaPedido])||movParseDate(r[c.fechaEstado]);}
 function movFmtDate(d){if(!d)return'—';return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});}
 
+// ── MOV CIERRES INFORMADOS ──
+// Movimientos 0km por mes ya informados a gerencia. Estos meses quedan fijos en el gráfico mensual (vista 0km sin otros filtros)
+// aunque después se actualicen estados en el Sheet. Para cerrar un mes nuevo, agregar su número acá.
+const MOV_CIERRE_0KM={'2026-01':4778,'2026-02':3394,'2026-03':4682,'2026-04':4310,'2026-05':3928,'2026-06':4203,'2026-07':3428,'2026-08':3687,'2026-09':4778,'2026-10':4553};
+
 // ── MOV SYNTHETIC ROWS ──
 const MOV_SINT=[{motivo:'TRASLADO A LAVADERO (PRELAVADO)',dias:1},{motivo:'TRASLADO A PRE-ENTREGA (ALISTAJE)',dias:1},{motivo:'TRASLADO A DIQUE PRE-ENTREGA (GUARDADO)',dias:1}];
 function movBuildSynRows(rows,cols){
@@ -3636,13 +3641,17 @@ function movUpdateCharts(rows){
   const barRows=movGetFiltered({exDate:true}).filter(noAnulado);
   const byMonth={};
   barRows.forEach(r=>{const d=movFechaConteo(r,c);if(!d)return;const k=movToDate(d).slice(0,7);byMonth[k]=(byMonth[k]||0)+1;});
+  // Meses cerrados: en la vista informada a gerencia (0km, sin otros filtros) se muestra el número ya informado, que no cambia más.
+  const vistaGerencia=movFilterTipo==='0km'&&!movSelMotivo&&!movSelDest&&!['mov-sel-motivo','mov-sel-estado','mov-sel-marca'].some(id=>document.getElementById(id).value);
+  const cerrado=k=>vistaGerencia&&MOV_CIERRE_0KM[k]!=null;
+  Object.keys(byMonth).forEach(k=>{if(cerrado(k))byMonth[k]=MOV_CIERRE_0KM[k];});
   const dKeys=Object.keys(byMonth).sort();
   const dLabels=dKeys.map(k=>{const[y,m]=k.split('-');return`${MESES_CORTOS[parseInt(m,10)-1]} ${y.slice(2)}`;});
   const dVals=dKeys.map(k=>byMonth[k]);
   DC('mov-chart-fecha');const ce=document.getElementById('mov-chart-fecha');
   if(ce){
     const bClr=dKeys.map(k=>k===movSelDate?'rgba(139,92,246,.9)':'rgba(139,92,246,.45)');
-    AC['mov-chart-fecha']=new Chart(ce,{type:'bar',data:{labels:dLabels,datasets:[{data:dVals,backgroundColor:bClr,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{title:its=>dLabels[its[0].dataIndex],label:ctx=>`${ctx.raw} movimientos`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:12,maxRotation:0}},y:{grid:{color:grid},ticks:{color:lbl}}},onClick(evt,els){if(!els.length)return;const k=dKeys[els[0].index];if(movSelDate===k){movClearDateSelection();}else{movSelDate=k;movApplyDateFilter();}},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});
+    AC['mov-chart-fecha']=new Chart(ce,{type:'bar',data:{labels:dLabels,datasets:[{data:dVals,backgroundColor:bClr,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{title:its=>dLabels[its[0].dataIndex],label:ctx=>`${ctx.raw} movimientos`+(cerrado(dKeys[ctx.dataIndex])?' · cierre informado (fijo)':'')}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:12,maxRotation:0}},y:{grid:{color:grid},ticks:{color:lbl}}},onClick(evt,els){if(!els.length)return;const k=dKeys[els[0].index];if(movSelDate===k){movClearDateSelection();}else{movSelDate=k;movApplyDateFilter();}},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});
   }
 
   // ── DOUGHNUT MOTIVO: siempre todos los motivos, respeta filtro de fecha pero NO de motivo (excluye Anulados) ──
