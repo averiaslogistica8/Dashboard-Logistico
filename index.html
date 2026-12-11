@@ -2456,7 +2456,7 @@ function avrDatos(ds,hs){
   const dias=(a,b)=>a&&b?Math.max(0,Math.round((b-a)/864e5)):null;
   const arr=new Map();
   if(typeof mvdAll!=='undefined')mvdAll.forEach(r=>{
-    if(avrU(r.mot)!=='ARRIBO DE UNIDAD')return;
+    if(r.pend||avrU(r.mot)!=='ARRIBO DE UNIDAD')return; // solo arribos confirmados o en tránsito
     const m=avrU(r.marca);if(!AVR_MARCAS.includes(m)||!r.fe||r.fe<ds||r.fe>hs)return;
     const i=String(r.interno||'').trim();if(!i)return;
     const p=arr.get(i);if(!p||r.fe<p.fe)arr.set(i,{interno:i,marca:m,modelo:avrModelo(r.modelo),fe:r.fe,dia:new Date(r.fe.getFullYear(),r.fe.getMonth(),r.fe.getDate())});
@@ -2518,7 +2518,7 @@ let avrMeses=[],avrMesesKey='';
 const AVR_MES_N=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 function avrMesL(ym,corto){const[y,m]=ym.split('-');return AVR_MES_N[+m-1]+' '+(corto?y.slice(2):y);}
 function avrMesesDisp(){ // meses con arribos de las marcas del tablero
-  const s=new Set();if(typeof mvdAll!=='undefined')mvdAll.forEach(r=>{if(r.fe&&avrU(r.mot)==='ARRIBO DE UNIDAD'&&AVR_MARCAS.includes(avrU(r.marca)))s.add(avrTD2(r.fe).slice(0,7));});
+  const s=new Set();if(typeof mvdAll!=='undefined')mvdAll.forEach(r=>{if(r.fe&&!r.pend&&avrU(r.mot)==='ARRIBO DE UNIDAD'&&AVR_MARCAS.includes(avrU(r.marca)))s.add(avrTD2(r.fe).slice(0,7));});
   return[...s].sort();
 }
 function avrMesFill(disp){
@@ -3383,6 +3383,8 @@ function movNextBD(date,n=1){let d=new Date(date),a=0;while(a<n){d.setDate(d.get
 // ── MOV DATE HELPERS ──
 function movParseDate(s){if(!s)return null;const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);const d=new Date(s);return isNaN(d)?null:d;}
 function movToDate(d){if(!d)return'';return d.toISOString().slice(0,10);}
+// Día en que se cuenta un movimiento: el planificado (Fecha de Pedido), aunque se confirme días después; si falta, la de estado.
+function movFechaConteo(r,c){c=c||window._movCols;return movParseDate(r[c.fechaPedido])||movParseDate(r[c.fechaEstado]);}
 function movFmtDate(d){if(!d)return'—';return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});}
 
 // ── MOV SYNTHETIC ROWS ──
@@ -3439,7 +3441,7 @@ function movProcess(data){
   fSel('mov-sel-estado').innerHTML='<option value="">Todos</option>'+estados.map(v=>`<option value="${v}">${v}</option>`).join('');
   fSel('mov-sel-marca').innerHTML='<option value="">Todas</option>'+marcas.map(v=>`<option value="${v}">${v}</option>`).join('');
 
-  const dates=movSynRows.map(r=>movParseDate(r[cols.fechaEstado])).filter(Boolean).sort((a,b)=>a-b);
+  const dates=movSynRows.map(r=>movFechaConteo(r,cols)).filter(Boolean).sort((a,b)=>a-b);
   if(dates.length){fSel('mov-dfrom').value=movToDate(dates[0]);fSel('mov-dto').value=movToDate(dates[dates.length-1]);}
 
   document.getElementById('mov-empty').style.display='none';
@@ -3473,7 +3475,7 @@ function movGetFiltered({exDate=false,exMotivo=false,exDest=false}={}){
     if(motivo&&r[c.motivo]!==motivo)return false;
     if(estado&&r[c.estado]!==estado)return false;
     if(marca&&r[c.marca]!==marca)return false;
-    const d=movParseDate(r[c.fechaEstado]);
+    const d=movFechaConteo(r,c);
     if(from&&d&&d<from)return false;
     if(to&&d&&d>to)return false;
     if(!exDate&&movSelDate&&movToDate(d).slice(0,7)!==movSelDate)return false;
@@ -3519,7 +3521,7 @@ function movClearFilters(){
   document.getElementById('mov-motivo-chip').style.display='none';
   document.getElementById('mov-dest-chip').style.display='none';
   const smes=document.getElementById('mov-smes');if(smes)smes.value='';
-  const dates=movSynRows.map(r=>movParseDate(r[window._movCols.fechaEstado])).filter(Boolean).sort((a,b)=>a-b);
+  const dates=movSynRows.map(r=>movFechaConteo(r)).filter(Boolean).sort((a,b)=>a-b);
   if(dates.length){document.getElementById('mov-dfrom').value=movToDate(dates[0]);document.getElementById('mov-dto').value=movToDate(dates[dates.length-1]);}
   movApplyFilters();
 }
@@ -3527,7 +3529,7 @@ function movClearFilters(){
 function movPopulateMonthSelect(){
   const MESES_CORTOS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const c=window._movCols;if(!c)return;
-  const months=[...new Set(movSynRows.map(r=>{const d=movParseDate(r[c.fechaEstado]);return d?movToDate(d).slice(0,7):null;}).filter(Boolean))].sort();
+  const months=[...new Set(movSynRows.map(r=>{const d=movFechaConteo(r,c);return d?movToDate(d).slice(0,7):null;}).filter(Boolean))].sort();
   const sel=document.getElementById('mov-smes');if(!sel)return;
   sel.innerHTML='<option value="">— Todos —</option>'+months.map(k=>{const[y,m]=k.split('-');return`<option value="${k}">${MESES_CORTOS[parseInt(m,10)-1]} ${y}</option>`;}).join('');
   // Auto-select last month
@@ -3538,7 +3540,7 @@ function movSetMes(){
   if(!v){
     movSelDate=null;
     document.getElementById('mov-date-chip').style.display='none';
-    const dates=movSynRows.map(r=>movParseDate(r[window._movCols.fechaEstado])).filter(Boolean).sort((a,b)=>a-b);
+    const dates=movSynRows.map(r=>movFechaConteo(r)).filter(Boolean).sort((a,b)=>a-b);
     if(dates.length){document.getElementById('mov-dfrom').value=movToDate(dates[0]);document.getElementById('mov-dto').value=movToDate(dates[dates.length-1]);}
     movApplyFilters();return;
   }
@@ -3603,7 +3605,7 @@ function movRegroup(rows){
     if(!map[key])map[key]={id:key,tipo:esUsado?'usado':'0km',marca:r[c.marca],modelo:r[c.modelo],movimientos:0,traslados:0,estados:{},fechas:[],rows:[]};
     if(!esAnulado){map[key].movimientos++;if((r[c.motivo]||'').toUpperCase()==='TRASLADO')map[key].traslados++;}
     const est=r[c.estado]||'Sin estado';map[key].estados[est]=(map[key].estados[est]||0)+1;
-    const dd=movParseDate(r[c.fechaEstado]);if(dd)map[key].fechas.push(dd);
+    const dd=movFechaConteo(r,c);if(dd)map[key].fechas.push(dd);
     map[key].rows.push(r);
   });
   const res=Object.values(map);
@@ -3633,7 +3635,7 @@ function movUpdateCharts(rows){
   // ── BARRA MESES: siempre todos los meses, respeta filtro de motivo pero NO de fecha (excluye Anulados, igual que los KPIs) ──
   const barRows=movGetFiltered({exDate:true}).filter(noAnulado);
   const byMonth={};
-  barRows.forEach(r=>{const d=movParseDate(r[c.fechaEstado]);if(!d)return;const k=movToDate(d).slice(0,7);byMonth[k]=(byMonth[k]||0)+1;});
+  barRows.forEach(r=>{const d=movFechaConteo(r,c);if(!d)return;const k=movToDate(d).slice(0,7);byMonth[k]=(byMonth[k]||0)+1;});
   const dKeys=Object.keys(byMonth).sort();
   const dLabels=dKeys.map(k=>{const[y,m]=k.split('-');return`${MESES_CORTOS[parseInt(m,10)-1]} ${y.slice(2)}`;});
   const dVals=dKeys.map(k=>byMonth[k]);
@@ -4116,7 +4118,10 @@ function mvdProcess(raw) {
   const conArribo = new Set((raw || []).filter(x => String(x['Motivo de Cambio de Ubicacion'] || '').toUpperCase().trim() === 'ARRIBO DE UNIDAD' && x['Interno']).map(x => String(x['Interno']).trim()));
   (raw || []).forEach(r0 => {
     const r = {}; Object.keys(r0).forEach(k => r[k.replace(/^﻿/, '').trim()] = (r0[k] == null ? '' : String(r0[k])).trim());
-    if (!/^(confirmado|en transito|en tr[aá]nsito)$/i.test(r['Estado'] || '')) return; // pendientes y anulados no son movimientos hechos
+    if (/^anulado$/i.test(r['Estado'] || '')) return; // los anulados no se cuentan
+    // Pendiente, Iniciado, etc. sí cuentan, el día planificado (Fecha de Pedido): se confirman después, pero la unidad se movió ese día.
+    // pend marca que todavía no figura confirmado ni en tránsito (Averías y Gestión los dejan afuera).
+    const pend = !/^(confirmado|en transito|en tr[aá]nsito)$/i.test(r['Estado'] || '');
     const m = (r['Fecha de Estado'] || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
     let fe = m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : movParseDate(r['Fecha de Estado']);
     if (!fe) return;
@@ -4128,7 +4133,7 @@ function mvdProcess(raw) {
     rows.push({
       id: r['Id'], marca, interno: r['Interno'], dominio: r['Dominio'], modelo: r['Modelo'], mot,
       orig: (r['Ubicacion Origen'] || '').replace(/[!\s]+$/, ''), dest: (r['Ubicacion'] || '').replace(/[!\s]+$/, ''),
-      est: r['Estado'], fe, day: dayP, hour: m && m[4] != null ? +m[4] : null, cat: mvdCatOf(mot),
+      est: r['Estado'], pend, fe, day: dayP, hour: m && m[4] != null ? +m[4] : null, cat: mvdCatOf(mot),
       usado: !r['Interno'] || !conArribo.has(r['Interno']) || Object.values(r).some(v => typeof v === 'string' && /usados?/i.test(v))
     });
   });
@@ -6760,12 +6765,12 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     if (ind === 'avr' && D.avr) { by = D.avr.by; rot = 'Averías reparadas (con Tipo de Cierre) por ' + (modo === 'mes' ? 'mes' : 'día') + ' · Fecha Último Estado'; }
     if (ind === 'mov') {
       if (modo === 'mes') {
-        // Criterio mensual (como el gráfico de meses del módulo): Fecha de Estado · incluye estimados · sin anulados. Se limita a 0km.
+        // Criterio mensual (como el gráfico de meses del módulo): Fecha de Pedido · incluye estimados y pendientes · sin anulados. Se limita a 0km.
         const c = window._movCols;
         if (!c || typeof movSynRows === 'undefined' || !movSynRows.length) return null;
         by = {}; corte = false;
-        movSynRows.forEach(r => { if ((r[c.estado] || '').toLowerCase() === 'anulado' || movEsUsado(r, c)) return; const d = movParseDate(r[c.fechaEstado]); if (!d) return; const k = ymdOf(d); by[k] = (by[k] || 0) + 1; });
-        rot = 'Movimientos 0km por mes · Fecha de Estado · incluye estimados · sin anulados';
+        movSynRows.forEach(r => { if ((r[c.estado] || '').toLowerCase() === 'anulado' || movEsUsado(r, c)) return; const d = movFechaConteo(r, c); if (!d) return; const k = ymdOf(d); by[k] = (by[k] || 0) + 1; });
+        rot = 'Movimientos 0km por mes · Fecha de Pedido · incluye estimados · sin anulados';
       } else if (D.mov) { by = D.mov.by; rot = 'Movimientos 0km por día · Fecha de Pedido · sin estimados'; }
     }
     if (!by) return null;
@@ -6995,7 +7000,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const m = {};
     const put = (i, d) => { i = String(i || '').trim(); if (i && d && !isNaN(d) && (!m[i] || d > m[i])) m[i] = d; };
     if (typeof stkAll !== 'undefined') stkAll.forEach(r => { const raw = r._raw || {}; const k = raw['Fecha Conf. Cambio Ub.'] !== undefined ? 'Fecha Conf. Cambio Ub.' : Object.keys(raw).find(x => /cambio/i.test(x)); if (k) put(raw['Interno'], pd(raw[k])); });
-    if (typeof mvdAll !== 'undefined') mvdAll.forEach(r => put(r.interno, r.fe));
+    if (typeof mvdAll !== 'undefined') mvdAll.forEach(r => { if (!r.pend) put(r.interno, r.fe); });
     return m;
   }
   function señal() { return [typeof aliAll === 'undefined' ? 0 : aliAll.length, typeof stkAll === 'undefined' ? 0 : stkAll.length, typeof mvdAll === 'undefined' ? 0 : mvdAll.length].join('|'); }
