@@ -2672,87 +2672,235 @@ function avrRecalc(){
   avrPareto('avr-c-pareto',pTop.map(x=>x[0]).concat(pResto.length?['OTRAS CAUSAS ('+pResto.length+')']:[]),pTop.map(x=>x[1].t).concat(pResto.length?[pResto.reduce((s,x)=>s+x[1].t,0)]:[]));
   document.getElementById('avr-t-desc').innerHTML=`<thead><tr><th>Descripción del problema</th><th>Tipo</th><th>Total</th><th>Activas</th><th>Reparadas</th><th>% del total</th></tr></thead><tbody>${dr.length?dr.map(([d,o])=>`<tr><td><strong>${avrEsc(d)}</strong></td><td style="color:var(--text-dim)">${avrGrupo(d)}</td><td style="font-weight:700">${o.t}</td><td>${o.a}</td><td>${o.r}</td><td>${avrN1(o.t/tl.length*100)} %</td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">Sin averías en el período</td></tr>'}</tbody>`;
 }
-// Informe PDF de Análisis con los filtros que estén puestos (fechas o meses, marca y el filtro por clic en un gráfico)
+// Informe PDF de Análisis con los filtros que estén puestos (fechas o meses, marca y el filtro por clic en un gráfico).
+// Formato "Informe general de averías en arribos": portada, resumen, detección, tipos de avería, conclusiones y anexo con el detalle.
 function avrInformePdf(){
   if(typeof window.jspdf==='undefined'){alert('No se pudo cargar el generador de PDF (jsPDF). Probá recargar la página y volvé a intentar.');return;}
   if(!avrRaw.length&&!avrActivas().length){alert('Todavía no hay averías cargadas.');return;}
   const{ds,hs}=avrPeriodo(),base0=avrDatos(ds,hs),base=avrMarca?avrFiltra(base0,{key:'marca',val:avrMarca}):base0;
-  const data=avrFiltra(base,avrChartFilter),K=avrKpis(data),av=data.av;
-  const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),M=14;
-  const NAVY=[26,46,95],DARK=[30,41,59],MID=[100,116,139],LIGHT=[148,163,184],BORDER=[226,232,240],BG=[248,250,252];
-  const RED=[239,68,68],PUR=[139,92,246],BLUE=[59,130,246],ORN=[245,158,11];
-  const f=d=>d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear():'—';
-  const pc=v=>v==null?'—':avrN1(v)+' %',cnt=(l,fn)=>l.reduce((n,x)=>n+(fn(x)?1:0),0);
-  // Encabezado con los filtros
-  const filtros=[avrMeses.length?'Arribados en '+avrMeses.map(m=>avrMesL(m)).join(', '):'Arribados del '+f(ds)+' al '+f(hs)];
-  filtros.push('Marca: '+(avrMarca?(AVR_MARCA_L[avrMarca]||avrMarca):'todas'));
-  const chip=document.getElementById('avr-chart-chip-lbl');if(avrChartFilter.key&&chip)filtros.push('Filtro: '+chip.textContent);
-  doc.setFillColor(...NAVY);doc.rect(0,0,W,30,'F');doc.setFillColor(37,99,235);doc.rect(0,30,W,1.4,'F');
-  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('INFORME DE AVERÍAS',M,13);
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(180,195,225);doc.text('MOVIMIENTO 0KM · PREENTREGA',M,18.5);
-  // Filtros en hasta 2 líneas (si no, con varios meses se cortaba la marca)
-  doc.setFont('helvetica','bold');doc.setFontSize(8.8);doc.setTextColor(255,255,255);doc.text(doc.splitTextToSize(filtros.join(' · '),W-M*2).slice(0,2),M,23.6);
-  const ahora=new Date();
-  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(170,185,215);doc.text('Generado el '+f(ahora)+' '+String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0')+' hs',W-M,13,{align:'right'});
-  let y=40;
-  const brk=n=>{if(y+n>274){doc.addPage();y=20;}};
-  const sec=(t,c)=>{brk(15);doc.setFillColor(...c);doc.roundedRect(M,y-5.5,W-M*2,8.5,1.5,1.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(255,255,255);doc.text(t,M+5,y+0.2);y+=10;};
-  const nota=msg=>{brk(13);doc.setFont('helvetica','italic');doc.setFontSize(8.3);const l=doc.splitTextToSize(msg,W-M*2-8),h=l.length*4+5;doc.setFillColor(...BG);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);doc.roundedRect(M,y,W-M*2,h,1.8,1.8,'FD');doc.setTextColor(...MID);doc.text(l,M+4,y+5);y+=h+7;};
-  const tabla=(head,body,c,o)=>{brk(16);doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},head:[head],body,theme:'striped',
-    styles:{fontSize:8.3,cellPadding:{top:2.2,bottom:2.2,left:3,right:3},textColor:DARK,lineColor:BORDER,lineWidth:.1},
-    headStyles:{fillColor:c,textColor:[255,255,255],fontStyle:'bold',fontSize:7.6},alternateRowStyles:{fillColor:[248,250,252]}},o||{}));y=doc.lastAutoTable.finalY+9;};
-  // 1) Indicadores (las mismas 5 tarjetas de la pantalla)
-  sec('INDICADORES',RED);
-  const cards=[
-    {v:K.arr,l:'Autos arribados',s:'internos únicos con arribo',c:BLUE},
-    {v:pc(K.pctAny),l:'Con alguna avería',s:K.conAny+' de '+K.arr+' autos',c:RED},
-    {v:pc(K.pct),l:'Con avería de arribo',s:K.conAv+' autos · '+K.nA+' averías',c:RED},
-    {v:pc(K.pctEA),l:'Con avería de estadía',s:K.conE+' autos · '+K.nE+' averías',c:PUR},
-    {v:K.act+' / '+K.rep,l:'Activas / reparadas',s:'prom. abiertas '+(K.dAb==null?'—':avrN1(K.dAb)+' d')+' · reparación '+(K.dRep==null?'—':avrN1(K.dRep)+' d'),c:ORN}];
-  const gap=3,cw=(W-M*2-gap*4)/5,ch=26;brk(ch+6);
-  cards.forEach((k,i)=>{const x=M+i*(cw+gap);doc.setFillColor(...BG);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);doc.roundedRect(x,y,cw,ch,1.8,1.8,'FD');
-    doc.setFillColor(...k.c);doc.roundedRect(x,y,2.4,ch,1.8,1.8,'F');doc.rect(x+1.2,y,1.2,ch,'F');
-    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...DARK);doc.text(String(k.v),x+5,y+9);
-    doc.setFontSize(6.6);doc.setTextColor(...MID);doc.text(doc.splitTextToSize(k.l.toUpperCase(),cw-7),x+5,y+14);
-    doc.setFont('helvetica','normal');doc.setFontSize(6.2);doc.setTextColor(...LIGHT);doc.text(doc.splitTextToSize(k.s,cw-7),x+5,y+ch-5.5);});
-  y+=ch+8;
-  const notas=['Base: autos arribados en el período y todas sus averías desde el día del arribo hasta hoy.'];
-  if(K.fuera)notas.push(K.fuera+(K.fuera===1?' avería cargada en esas fechas es de un auto que no arribó':' averías cargadas en esas fechas son de autos que no arribaron')+' en el período: no se incluyen.');
-  if(!base.actInst)notas.push('Sin reporte de averías activas con Instancia de Carga: solo se cuentan las reparadas.');
-  nota(notas.join(' '));
-  if(!av.length){nota('No hay averías con estos filtros.');}
+  const data=avrFiltra(base,avrChartFilter),av=data.av,arr=data.arr;
+  const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true}),W=doc.internal.pageSize.getWidth(),M=20,CW=W-M*2;
+  doc.setLineHeightFactor(1.35);
+  const NAVY=[31,56,100],SUB=[46,117,182],TXT=[30,30,30],GRIS=[110,110,110],BORD=[200,205,212],CELE=[232,239,248],ACT=[157,195,230],BLANCO=[255,255,255];
+  // Tonos por marca: pleno, medio, claro
+  const MCOL={CHEVROLET:[[245,196,0],[250,220,120],[251,236,170]],FORD:[[77,174,230],[155,212,240],[200,230,247]],VOLKSWAGEN:[[26,60,140],[132,146,192],[176,186,214]],AUDI:[[200,16,46],[226,120,138],[240,180,188]]};
+  const MTXT={CHEVROLET:TXT,FORD:TXT,VOLKSWAGEN:BLANCO,AUDI:BLANCO}; // texto sobre el tono pleno
+  const ORD=['CHEVROLET','FORD','VOLKSWAGEN','AUDI'],ML=m=>AVR_MARCA_L[m]||m;
+  const nf=n=>Number(n).toLocaleString('es-AR'),pc=v=>v==null||isNaN(v)?'—':avrN1(v)+'%',p0=v=>Math.round(v)+'%';
+  const f2=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+  const cap=s=>{s=String(s||'').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);};
+  const cnt=(l,fn)=>l.reduce((n,x)=>n+(fn(x)?1:0),0);
+  // Período en palabras
+  const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  let per;
+  if(avrMeses.length){
+    const ms=avrMeses,ml=m=>cap(MESL[+m.slice(5,7)-1]),n=m=>+m.slice(0,4)*12+ +m.slice(5,7),un=new Set(ms.map(m=>m.slice(0,4))).size===1;
+    const seg=ms.every((m,i)=>!i||n(m)===n(ms[i-1])+1);
+    per=ms.length===1?ml(ms[0])+' '+ms[0].slice(0,4):seg?(un?ml(ms[0])+' - '+ml(ms[ms.length-1])+' '+ms[0].slice(0,4):ml(ms[0])+' '+ms[0].slice(0,4)+' - '+ml(ms[ms.length-1])+' '+ms[ms.length-1].slice(0,4)):ms.map(m=>ml(m)+(un?'':' '+m.slice(0,4))).join(', ')+(un?' '+ms[0].slice(0,4):'');
+  }else per='del '+f2(ds)+' al '+f2(hs);
+  const chipEl=document.getElementById('avr-chart-chip-lbl'),filtroTxt=avrChartFilter.key&&chipEl?chipEl.textContent:'';
+  // ── Cálculos ──
+  const marcaDe=new Map(arr.map(x=>[x.interno,x.marca])),porInt=new Map();
+  av.forEach(a=>{if(!marcaDe.has(a.interno))return;let l=porInt.get(a.interno);if(!l)porInt.set(a.interno,l=[]);l.push(a);});
+  const nArr=marcaDe.size,nCon=porInt.size,nSin=nArr-nCon,grupos=[...porInt.values()];
+  const nDetA=cnt(grupos,l=>l.some(a=>a.inst==='Arribo')),nDesp=nCon-nDetA,nTodasRep=cnt(grupos,l=>l.every(a=>a.est==='Reparada'));
+  const ms=ORD.filter(m=>arr.some(x=>x.marca===m)),multi=ms.length>1;
+  const mArr=m=>cnt(arr,x=>x.marca===m),mCon=m=>cnt([...porInt.keys()],i=>marcaDe.get(i)===m),mAv=m=>av.filter(a=>a.marca===m);
+  const tot=av.length;
+  const insts=[...new Set(av.map(a=>a.inst))].sort((x,z)=>cnt(av,a=>a.inst===z)-cnt(av,a=>a.inst===x));
+  const IL=i=>AVR_INST_L[i]||i||'(sin dato)';
+  const otrasI=insts.filter(i=>i!=='Arribo'&&i!=='Estadia'),lblOtras=otrasI.every(i=>i==='Retornos y Egresos')?'Retornos y Egresos':'Otras instancias';
+  const dKey=a=>(a.desc||'(SIN DESCRIPCIÓN)').replace(/\s+-\s*/g,' ').trim(); // "RAYAS -PARA PULIDO" = "RAYAS PARA PULIDO"
+  const dm={};av.forEach(a=>{const k=dKey(a);dm[k]=(dm[k]||0)+1;});
+  const tipos=Object.entries(dm).sort((a,b)=>b[1]-a[1]);
+  // ── Ayudas de dibujo ──
+  let y=0;
+  const nueva=()=>{doc.addPage();y=26;};
+  const brk=n=>{if(y+n>277)nueva();};
+  const h1=(t,pag)=>{if(pag!==false)nueva();else{y+=6;brk(45);}doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text(t,M,y);y+=3;doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.line(M,y,W-M,y);y+=8;};
+  const h2=(t,need)=>{brk(need||30);doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.setTextColor(...SUB);doc.text(t,M,y);y+=6;};
+  const par=(t,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(10.5);doc.setTextColor(...TXT);const l=doc.splitTextToSize(t,CW);brk(l.length*5+2);doc.text(l,M,y);y+=l.length*5+3;};
+  const kpis=(items,w)=>{const bw=w/items.length,h=19;brk(h+6);
+    items.forEach((k,i)=>{doc.setFillColor(...CELE);doc.setDrawColor(...BORD);doc.setLineWidth(.25);doc.rect(M+i*bw,y,bw,h,'FD');});
+    doc.setFillColor(...NAVY);doc.rect(M,y,w,.9,'F');
+    items.forEach((k,i)=>{const cx=M+i*bw+bw/2;doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(...NAVY);doc.text(k[0],cx,y+10.5,{align:'center'});
+      doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.setTextColor(...GRIS);doc.text(k[1],cx,y+16,{align:'center'});});
+    y+=h+7;};
+  const tabla=(head,body,o)=>{brk(Math.min(12+body.length*7.5,60));doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},head:[head],body,theme:'grid',
+    styles:{font:'helvetica',fontSize:9.5,cellPadding:{top:1.9,bottom:1.9,left:2.5,right:2.5},textColor:TXT,lineColor:BORD,lineWidth:.2,halign:'center',valign:'middle'},
+    headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold',halign:'center'},alternateRowStyles:{fillColor:CELE},columnStyles:{0:{halign:'left'}},
+    didParseCell:d=>{if(d.section==='head'&&d.column.index===0)d.cell.styles.halign='left';}},o||{}));y=doc.lastAutoTable.finalY+9;};
+  const nice=v=>{if(v<=0)return{max:1,step:1};const raw=v/5,mag=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/mag,st=(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*mag;return{max:Math.ceil(v/st)*st,step:st};};
+  const leyH=(items,cx,yy)=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);const ws=items.map(t=>doc.getTextWidth(t[1])+15);let x=cx-(ws.reduce((a,b)=>a+b,0)-6)/2;
+    items.forEach(([c,t],i)=>{doc.setFillColor(...c);doc.rect(x,yy-2.6,6,3,'F');doc.setTextColor(...TXT);doc.text(t,x+8,yy);x+=ws[i];});};
+  // Barras horizontales. cats:[{lbl, t (total a la derecha, apiladas), bars:[{v,c,t (rótulo), in (color del número adentro)}]}]
+  const hbar=(cats,o)=>{
+    doc.setFont('helvetica','normal');doc.setFontSize(9);
+    const lw=o.lblW||Math.max(...cats.map(c=>doc.getTextWidth(c.lbl)))+5,x0=M+lw,cw=CW-lw-4,bh=o.barH||6,gap=o.gap||5;
+    const per=o.stack?bh:bh*cats[0].bars.length,h=cats.length*(per+gap)+gap;
+    const big=c=>o.stack?c.bars.reduce((s,b)=>s+b.v,0):Math.max(...c.bars.map(b=>b.v));
+    const{max,step}=nice(Math.max(1,...cats.map(big))*(o.room||1.22));
+    brk(h+(o.legend&&!o.legIn?24:18));
+    if(o.legend&&!o.legIn){leyH(o.legend,x0+cw/2,y+2);y+=8;}
+    const y0=y,yb=y0+h,X=v=>x0+v/max*cw;
+    cats.forEach((c,i)=>{let yy=y0+gap+i*(per+gap),acc=0;
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...TXT);doc.text(c.lbl,x0-2.5,yy+per/2+1.2,{align:'right'});
+      doc.setDrawColor(...TXT);doc.setLineWidth(.2);doc.line(x0-1.2,yy+per/2,x0,yy+per/2);
+      c.bars.forEach(b=>{const bx=o.stack?X(acc):x0,bw=b.v/max*cw;
+        if(b.v>0){doc.setFillColor(...b.c);doc.rect(bx,yy,Math.max(bw,.5),bh,'F');}
+        if(b.in&&bw>9){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...b.in);doc.text(nf(b.v),bx+bw/2,yy+bh/2+1,{align:'center'});}
+        if(b.t!=null&&!o.stack){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...(b.tc||TXT));doc.text(b.t,bx+bw+1.5,yy+bh/2+1.1);}
+        if(o.stack)acc+=b.v;else yy+=bh;});
+      if(o.stack&&c.t){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...TXT);doc.text(c.t,X(acc)+2,y0+gap+i*(per+gap)+bh/2+1.2);}
+    });
+    doc.setDrawColor(...TXT);doc.setLineWidth(.25);doc.line(x0,y0,x0,yb);doc.line(x0,yb,x0+cw,yb);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...TXT);
+    for(let v=0;v<=max+1e-9;v+=step){doc.line(X(v),yb,X(v),yb+1.2);doc.text(nf(Math.round(v*10)/10),X(v),yb+5,{align:'center'});}
+    if(o.axis)doc.text(o.axis,x0+cw/2,yb+10.5,{align:'center'});
+    if(o.legend&&o.legIn)o.legend.forEach(([c,t],i)=>{doc.setFillColor(...c);doc.rect(x0+cw-52,yb-12+i*5-2.6,6,3,'F');doc.setTextColor(...TXT);doc.text(t,x0+cw-44,yb-12+i*5);});
+    y=yb+(o.axis?17:11);
+  };
+  // Barras verticales, apiladas o agrupadas. cats:[{lbl, bars:[{v,c,t,tc}]}]
+  const vbar=(cats,o)=>{
+    const H=o.h||78,x0=M+14,cw=CW-16;brk(H+(o.legend?28:20));
+    if(o.legend){leyH(o.legend,x0+cw/2,y+2);y+=9;}
+    const y0=y,yb=y0+H;let max=o.max,step=o.step;
+    if(!max)({max,step}=nice(Math.max(1,...cats.flatMap(c=>c.bars.map(b=>b.v)))*1.12));
+    const Y=v=>yb-v/max*H,slot=cw/cats.length;
+    cats.forEach((c,i)=>{const cx=x0+slot*i+slot/2;
+      if(o.stack){const bw=Math.min(slot*.55,30);let acc=0;
+        c.bars.forEach(b=>{if(b.v>0){const top=Y(acc+b.v),hh=b.v/max*H;doc.setFillColor(...b.c);doc.rect(cx-bw/2,top,bw,hh,'F');
+          doc.setDrawColor(...BLANCO);doc.setLineWidth(.3);doc.line(cx-bw/2,top,cx+bw/2,top);
+          if(hh>4.5){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...(b.tc||TXT));doc.text(b.t,cx,top+hh/2+1.2,{align:'center'});}}acc+=b.v;});}
+      else{const bw=Math.min(slot*.8/c.bars.length,12),x1=cx-bw*c.bars.length/2;
+        c.bars.forEach((b,j)=>{const bx=x1+j*bw;if(b.v>0){doc.setFillColor(...b.c);doc.rect(bx+.3,Y(b.v),bw-.6,b.v/max*H,'F');}
+          doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.setTextColor(...TXT);doc.text(b.t,bx+bw/2,Y(b.v)-1.5,{align:'center'});});}
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...TXT);doc.text(c.lbl,cx,yb+5.5,{align:'center'});
+      doc.setDrawColor(...TXT);doc.setLineWidth(.2);doc.line(cx,yb,cx,yb+1.2);
+    });
+    doc.setDrawColor(...TXT);doc.setLineWidth(.25);doc.line(x0,y0-2,x0,yb);doc.line(x0,yb,x0+cw,yb);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...TXT);
+    for(let v=0;v<=max+1e-9;v+=step){doc.line(x0-1.2,Y(v),x0,Y(v));doc.text(String(Math.round(v)),x0-2.2,Y(v)+1.1,{align:'right'});}
+    if(o.ytitle){doc.setFontSize(8);doc.text(o.ytitle,x0-9.5,y0+H/2+doc.getTextWidth(o.ytitle)/2,{angle:90});}
+    y=yb+13;
+  };
+  // Viñeta con partes en negrita. segs: [[texto, negrita]]
+  const vin=segs=>{
+    doc.setFontSize(10.5);const xL=M+9,maxW=W-M-xL,words=[],lines=[];let cur=[],w0=0;
+    segs.forEach(([t,b])=>String(t).split(/(\s+)/).forEach(w=>{if(w)words.push([w,!!b]);}));
+    words.forEach(([w,b])=>{doc.setFont('helvetica',b?'bold':'normal');const ww=doc.getTextWidth(w),sp=/^\s+$/.test(w);
+      if(sp){if(cur.length){cur.push([' ',b,ww]);w0+=ww;}return;}
+      if(w0+ww>maxW&&cur.length){while(cur.length&&cur[cur.length-1][0]===' ')cur.pop();lines.push(cur);cur=[];w0=0;}
+      cur.push([w,b,ww]);w0+=ww;});
+    if(cur.length)lines.push(cur);
+    brk(lines.length*5+3);doc.setFillColor(...TXT);doc.circle(M+4.5,y-1.3,.9,'F');
+    lines.forEach(l=>{let x=xL;l.forEach(([w,b,ww])=>{doc.setFont('helvetica',b?'bold':'normal');doc.setTextColor(...TXT);if(w!==' ')doc.text(w,x,y);x+=ww;});y+=5;});y+=1.5;
+  };
+  // ── Portada ──
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...GRIS);doc.text('MAIPÚ · LOGÍSTICA PREENTREGA 0KM',W/2,72,{align:'center'});
+  try{const cv=document.createElement('canvas');cv.width=420;cv.height=300;const g=cv.getContext('2d');
+    // Trazo de la "m" del logo (mismas proporciones que logo.png)
+    cv.width=820;cv.height=480;g.translate(-120,-265);
+    g.strokeStyle='#0b3cf0';g.lineWidth=88;g.lineCap='butt';g.lineJoin='round';g.beginPath();
+    g.moveTo(167,745);g.lineTo(167,417);g.arc(272,417,105,Math.PI,0);g.lineTo(377,640);g.arc(432,640,55,Math.PI,.4,true);g.lineTo(705,318);g.lineTo(887,745);g.stroke();
+    doc.addImage(cv.toDataURL('image/png'),'PNG',W/2-20,82,40,23.4);}catch(e){}
+  doc.setFont('helvetica','bold');doc.setFontSize(23);doc.setTextColor(...NAVY);
+  const tl=doc.splitTextToSize('INFORME GENERAL DE AVERÍAS EN ARRIBOS',CW-10);doc.text(tl,W/2,140,{align:'center'});
+  let yc=140+tl.length*10.5-3;
+  const marcasTit=(multi?ms.slice().sort():ms).map(ML).join(' - ')||'Sin arribos';
+  doc.setFont('helvetica','normal');doc.setFontSize(15.5);doc.setTextColor(...SUB);doc.text(marcasTit,W/2,yc,{align:'center'});
+  yc+=6;doc.setDrawColor(...SUB);doc.setLineWidth(.7);doc.line(M,yc,W-M,yc);
+  yc+=12;doc.setFontSize(11);doc.setTextColor(...GRIS);doc.text('Unidades arribadas en el período '+per,W/2,yc,{align:'center'});
+  if(filtroTxt){yc+=6;doc.text('Filtro aplicado: '+filtroTxt,W/2,yc,{align:'center'});}
+  const ahora=new Date();yc+=6;doc.setFontSize(9.5);doc.text('Generado el '+f2(ahora)+' '+String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0')+' hs',W/2,yc,{align:'center'});
+  // ── 1. Resumen general ──
+  h1('1. Resumen general');
+  const cuantas=['','la marca','las dos marcas','las tres marcas','las cuatro marcas'][ms.length]||'las marcas';
+  par('Se cruzaron los '+nf(nArr)+' internos '+(multi?'de '+cuantas:'de '+(ms.length?ML(ms[0]):'las marcas'))+' que arribaron al predio en el período '+per+' con los reportes de averías activas y reparadas, para identificar a cuáles se les detectó algún tipo de avería.');
+  y+=1;
+  kpis([[nf(nArr),'Internos arribados'],[nf(nCon),'Con avería'],[nf(nSin),'Sin avería']],CW*.75);
+  if(nArr){
+    doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...TXT);brk(30);doc.text('Momento en que se detectó la avería (% sobre los internos arribados):',M,y);y+=4;
+    kpis([[nf(nDetA)+' - '+pc(nDetA/nArr*100),'Detectada en el arribo'],[nf(nDesp)+' - '+pc(nDesp/nArr*100),'Detectada después (estadía o retornos)']],CW*.75);
+    par('El '+pc(nCon/nArr*100)+' de las unidades arribadas tuvo al menos una avería'+(nCon?', con un promedio de '+avrN1(tot/nCon)+' averías por interno afectado. De esos '+nf(nCon)+' internos, '+nf(nTodasRep)+(nTodasRep===1?' tiene':' tienen')+' todas sus averías reparadas.':'.'));
+  }
+  const notas=[];
+  if(base.fuera)notas.push(base.fuera+(base.fuera===1?' avería cargada en esas fechas es de un auto que no arribó':' averías cargadas en esas fechas son de autos que no arribaron')+' en el período: no se incluyen.');
+  if(!base.actInst)notas.push('No hay reporte de averías activas con Instancia de Carga: solo se cuentan las reparadas.');
+  if(notas.length){doc.setFont('helvetica','italic');doc.setFontSize(8.5);doc.setTextColor(...GRIS);const l=doc.splitTextToSize(notas.join(' '),CW);brk(l.length*4+3);doc.text(l,M,y);y+=l.length*4+4;}
+  if(multi){
+    h2('Por marca',70);
+    tabla(['Marca','Arribados','Con avería','% con avería'],ms.map(m=>[ML(m),nf(mArr(m)),nf(mCon(m)),pc(mArr(m)?mCon(m)/mArr(m)*100:null)]),{tableWidth:CW*.64});
+    hbar(ms.map(m=>({lbl:ML(m),bars:[{v:mArr(m),c:MCOL[m][2],t:nf(mArr(m)),tc:GRIS},{v:mCon(m),c:MCOL[m][0],t:nf(mCon(m))+' ('+pc(mArr(m)?mCon(m)/mArr(m)*100:0)+')'}]})),
+      {barH:5.5,gap:3.5,axis:'Internos',legIn:true,legend:[[[204,204,204],'Arribados (tono claro)'],[[85,85,85],'Con avería (tono pleno)']]});
+  }
+  if(!tot){par('No hay averías con estos filtros.');}
   else{
-    // 2) Por instancia de carga
-    sec('POR INSTANCIA DE CARGA',PUR);
-    const insts=[...new Set(av.map(a=>a.inst))].sort((x,z)=>cnt(av,a=>a.inst===z)-cnt(av,a=>a.inst===x));
-    tabla(['Instancia','Averías','Activas','Reparadas','Autos','% del total'],insts.map(i=>{const l=av.filter(a=>a.inst===i);return[AVR_INST_L[i]||i||'(sin dato)',l.length,cnt(l,a=>a.est==='Activa'),cnt(l,a=>a.est==='Reparada'),new Set(l.map(a=>a.interno)).size,avrN1(l.length/av.length*100)+' %'];}),PUR);
-    // 3) Por marca (solo si no se eligió una)
-    if(!avrMarca){
-      sec('POR MARCA',BLUE);
-      const autosA=new Set(av.filter(a=>a.inst==='Arribo').map(a=>a.interno)),autosE=new Set(av.filter(a=>a.inst==='Estadia').map(a=>a.interno));
-      const ms=AVR_MARCAS.filter(m=>data.arr.some(x=>x.marca===m));
-      tabla(['Marca','Arribados','Con avería de arribo','%','Con avería de estadía','%'],ms.map(m=>{const t=data.arr.filter(x=>x.marca===m),a=cnt(t,x=>autosA.has(x.interno)),e=cnt(t,x=>autosE.has(x.interno));return[AVR_MARCA_L[m],t.length,a,pc(t.length?a/t.length*100:null),e,pc(t.length?e/t.length*100:null)];}),BLUE);
+    // ── 2. Detección ──
+    h1('2. Detección de las averías');
+    par('Instancia en la que se cargó cada una de las '+nf(tot)+' averías de los internos arribados.');
+    const iR=i=>cnt(av,a=>a.inst===i&&a.est==='Reparada'),iA=i=>cnt(av,a=>a.inst===i&&a.est==='Activa'),iN=i=>cnt(av,a=>a.inst===i);
+    tabla(['Instancia','Averías','% del total','Reparadas','Activas'],insts.map(i=>[IL(i),nf(iN(i)),pc(iN(i)/tot*100),nf(iR(i)),nf(iA(i))]));
+    y+=4;
+    hbar(insts.map(i=>({lbl:IL(i),t:nf(iN(i))+'  ('+pc(iN(i)/tot*100)+')',bars:[{v:iR(i),c:NAVY,in:BLANCO},{v:iA(i),c:ACT,in:NAVY}]})),
+      {stack:true,barH:11,gap:5.5,room:1.3,axis:'Cantidad de averías (total '+nf(tot)+')',legend:[[NAVY,'Reparadas'],[ACT,'Activas']]});
+    if(multi){
+      const cols=['Arribo','Estadia'].filter(i=>insts.includes(i)),hayO=otrasI.length>0;
+      const sh=(m,i)=>{const l=mAv(m);return l.length?cnt(l,a=>i==='__o'?otrasI.includes(a.inst):a.inst===i)/l.length*100:0;};
+      const parts=cols.concat(hayO?['__o']:[]),PL=i=>i==='__o'?lblOtras:IL(i);
+      h2('Por marca (% de las averías de cada marca)',150);
+      const msA=ms.filter(m=>mAv(m).length);
+      tabla(['Marca','Averías'].concat(parts.map(PL)),msA.map(m=>{const mx=Math.max(...parts.map(i=>sh(m,i)));return[ML(m),nf(mAv(m).length)].concat(parts.map(i=>{const v=sh(m,i);return v===mx&&v>50?{content:pc(v),styles:{fontStyle:'bold'}}:pc(v);}));}));
+      const tono=['pleno','medio','claro'],GR=[[85,85,85],[150,150,150],[210,210,210]];
+      vbar(msA.map(m=>({lbl:ML(m),bars:parts.map((i,k)=>({v:sh(m,i),c:MCOL[m][k],t:p0(sh(m,i)),tc:k===0?MTXT[m]:TXT}))})),
+        {stack:true,max:100,step:20,h:85,ytitle:'% de las averías de cada marca',legend:parts.map((i,k)=>[GR[k],PL(i)+' (tono '+tono[k]+')'])});
     }
-    // 4) Causas principales (sigue la instancia elegida en el Pareto, como en pantalla)
-    const tl=avrTablaInst?av.filter(a=>a.inst===avrTablaInst):av;
-    sec('CAUSAS PRINCIPALES'+(avrTablaInst?' · '+(AVR_INST_L[avrTablaInst]||avrTablaInst).toUpperCase():''),RED);
-    const dm={};tl.forEach(a=>{const k=a.desc||'(sin descripción)';const o=dm[k]=dm[k]||{t:0,a:0,r:0};o.t++;if(a.est==='Activa')o.a++;else o.r++;});
-    const dr=Object.entries(dm).sort((a,b)=>b[1].t-a[1].t);let acum=0;
-    const filas=dr.slice(0,15).map(([d,o])=>{acum+=o.t;return[d,avrGrupo(d),o.t,o.a,o.r,avrN1(o.t/tl.length*100)+' %',avrN1(acum/tl.length*100)+' %'];});
-    if(dr.length>15){const r=dr.slice(15).reduce((s,[,o])=>({t:s.t+o.t,a:s.a+o.a,r:s.r+o.r}),{t:0,a:0,r:0});filas.push(['OTRAS CAUSAS ('+(dr.length-15)+')','',r.t,r.a,r.r,avrN1(r.t/tl.length*100)+' %','100,0 %']);}
-    tabla(['Descripción del problema','Tipo','Total','Activas','Reparadas','%','% acum.'],filas,RED,{columnStyles:{0:{cellWidth:62}}});
-    // 5) Detalle: cada avería filtrada
-    sec('DETALLE DE AVERÍAS ('+av.length+')',[100,116,139]);
+    // ── 3. Tipos de avería ──
+    h1('3. Tipos de avería');
+    const top=tipos.slice(0,10),resto=tipos.slice(10).reduce((s,x)=>s+x[1],0);
+    par('Tipos de avería más representativos y su porcentaje sobre las '+nf(tot)+' averías de los internos arribados.'+(resto?' El resto se agrupa en Otros.':''));
+    const filasT=top.map(([d,n])=>[cap(d),nf(n),pc(n/tot*100)]);if(resto)filasT.push(['Otros',nf(resto),pc(resto/tot*100)]);
+    tabla(['Tipo de avería','Cantidad','% del total'],filasT,{columnStyles:{0:{halign:'left',cellWidth:CW*.55}}});
+    hbar(top.map(([d,n])=>({lbl:cap(d),bars:[{v:n,c:NAVY,t:nf(n)+'  ('+pc(n/tot*100)+')'}]})).concat(resto?[{lbl:'Otros',bars:[{v:resto,c:ACT,t:nf(resto)+'  ('+pc(resto/tot*100)+')'}]}]:[]),
+      {barH:5.2,gap:2.4,room:1.2,axis:'Cantidad de averías'});
+    if(multi){
+      const t5=tipos.slice(0,5).map(x=>x[0]),msA=ms.filter(m=>mAv(m).length);
+      const shT=(m,d)=>{const l=mAv(m);return l.length?cnt(l,a=>dKey(a)===d)/l.length*100:0;};
+      h2('Distribución por marca (% de las averías de cada marca)',140);
+      tabla(['Marca','Averías'].concat(t5.map(cap),['Otros']),msA.map(m=>[ML(m),nf(mAv(m).length)].concat(t5.map(d=>pc(shT(m,d))),[pc(100-t5.reduce((s,d)=>s+shT(m,d),0))])),
+        {styles:{font:'helvetica',fontSize:9,cellPadding:{top:1.9,bottom:1.9,left:2,right:2},textColor:TXT,lineColor:BORD,lineWidth:.2,halign:'center',valign:'middle'}});
+      vbar(t5.slice(0,3).map(d=>({lbl:cap(d),bars:msA.map(m=>({v:shT(m,d),c:MCOL[m][0],t:p0(shT(m,d))}))})),
+        {h:72,ytitle:'% de las averías de cada marca',legend:msA.map(m=>[MCOL[m][0],ML(m)])});
+    }
+    // ── 4. Conclusiones ──
+    h1('4. Conclusiones',false);
+    const P=nArr?nCon/nArr*100:0,X10=Math.round(P/10);
+    const pctM=m=>mArr(m)?mCon(m)/mArr(m)*100:0,ordM=ms.slice().sort((a,b)=>pctM(b)-pctM(a));
+    const lista=ordM.map(m=>ML(m)+' '+pc(pctM(m))),listaTxt=lista.length>1?lista.slice(0,-1).join(', ')+' y '+lista[lista.length-1]:lista.join('');
+    if(nArr)vin((X10>=1?[['Cerca de '],[X10+' de cada 10 unidades arribadas',1],[' ('+pc(P)+') tuvo alguna avería']]:[['El '+pc(P)+' de las unidades arribadas tuvo alguna avería']]).concat([[multi?'; por marca: '+listaTxt+'.':'.']]));
+    const shI=(l,i)=>l.length?cnt(l,a=>a.inst===i)/l.length*100:0;
+    if(multi&&nCon){
+      const mB=ms.slice().sort((a,b)=>mCon(b)-mCon(a))[0],lB=mAv(mB),otras=ms.filter(m=>m!==mB&&mAv(m).length);
+      const resto2=!otras.length?'.':otras.every(m=>shI(mAv(m),'Estadia')>shI(mAv(m),'Arribo'))?'; en las otras marcas se detectan sobre todo durante la estadía.':otras.every(m=>shI(mAv(m),'Arribo')>=shI(mAv(m),'Estadia'))?'; en las otras marcas también predominan las detectadas en el arribo.':'.';
+      vin([[ML(mB),1],[' concentra el '+pc(mCon(mB)/nCon*100)+' de los internos con avería y el '+p0(shI(lB,'Arribo'))+' de sus averías se detecta en el arribo'+resto2]]);
+    }else vin([['El '+pc(shI(av,'Arribo'))+' de las averías se detectó en el arribo y el '+pc(shI(av,'Estadia'))+' durante la estadía.']]);
+    const[t1,n1]=tipos[0];
+    let extra='.';
+    if(multi){const mT=ms.filter(m=>mAv(m).length).map(m=>[m,cnt(mAv(m),a=>dKey(a)===t1)/mAv(m).length*100]).sort((a,b)=>b[1]-a[1])[0];if(mT)extra=' y alcanza el '+p0(mT[1])+' de las averías de '+ML(mT[0])+'.';}
+    vin([['El '],[t1,1],[' es la avería más frecuente ('+pc(n1/tot*100)+' del total)'+extra]]);
+    const nAct=cnt(av,a=>a.est==='Activa');
+    if(nAct)vin([['Quedan '],[nf(nAct)+(nAct===1?' avería activa':' averías activas'),1],[' ('+pc(nAct/tot*100)+' del total) en '+nf(cnt(grupos,l=>l.some(a=>a.est==='Activa')))+' internos.']]);
+    // ── Anexo: detalle ──
+    h1('Anexo. Detalle de averías ('+nf(tot)+')');
     const det=av.slice().sort((a,b)=>(b.fc||0)-(a.fc||0));
     tabla(['Interno','Marca','Modelo','Arribo','Instancia','Descripción','Grado','Carga','Estado','Días'],
-      det.map(a=>[a.interno,AVR_MARCA_L[a.marca]||a.marca,a.modelo,a.arrD?avrDM(a.arrD):'—',AVR_INST_L[a.inst]||a.inst,a.desc,a.grado||'—',a.fc?avrDM(a.fc)+'/'+String(a.fc.getFullYear()).slice(2):'—',a.est,a.dias==null?'—':a.dias]),
-      [100,116,139],{styles:{fontSize:6.8,cellPadding:{top:1.4,bottom:1.4,left:1.8,right:1.8},textColor:DARK,lineColor:BORDER,lineWidth:.1},headStyles:{fillColor:[100,116,139],textColor:[255,255,255],fontStyle:'bold',fontSize:6.6},columnStyles:{2:{cellWidth:24},5:{cellWidth:48}}});
+      det.map(a=>[a.interno,ML(a.marca),a.modelo,a.arrD?avrDM(a.arrD):'—',IL(a.inst),a.desc,a.grado||'—',a.fc?avrDM(a.fc)+'/'+String(a.fc.getFullYear()).slice(2):'—',a.est,a.dias==null?'—':a.dias]),
+      {styles:{font:'helvetica',fontSize:6.8,cellPadding:{top:1.3,bottom:1.3,left:1.5,right:1.5},textColor:TXT,lineColor:BORD,lineWidth:.15,halign:'left',valign:'middle'},
+       headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold',fontSize:6.8,halign:'left'},margin:{left:14,right:14,top:20},columnStyles:{2:{cellWidth:28},5:{cellWidth:44}}});
   }
   const pages=doc.internal.getNumberOfPages();
-  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(...BORDER);doc.setLineWidth(.2);doc.line(M,285,W-M,285);
-    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...LIGHT);
-    doc.text(doc.splitTextToSize('Informe de averías · '+filtros.join(' · '),W-M*2-30)[0],M,289.5);doc.text('Página '+i+' de '+pages,W-M,289.5,{align:'right'});}
-  doc.save('Informe_averias_'+avrTD2(ds).split('-').reverse().join('-')+'_al_'+avrTD2(hs).split('-').reverse().join('-')+(avrMarca?'_'+(AVR_MARCA_L[avrMarca]||avrMarca):'')+'.pdf');
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GRIS);doc.text('Informe general de arribos y averías · Página '+i,W/2,288,{align:'center'});}
+  doc.save('Informe_averias_'+avrTD2(ds).split('-').reverse().join('-')+'_al_'+avrTD2(hs).split('-').reverse().join('-')+(avrMarca?'_'+ML(avrMarca):'')+'.pdf');
 }
 // Pareto: averías por descripción de mayor a menor + % acumulado (eje derecho)
 function avrPareto(id,labels,vals){
