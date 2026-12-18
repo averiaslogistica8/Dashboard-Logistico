@@ -4606,7 +4606,10 @@ function histProcess(rawData){
     histBrandCols.forEach(b=>brands[b]=+String(r[b]).replace(',','.')||0);
     const total=totalCol?(+String(r[totalCol]).replace(',','.')||0):histBrandCols.reduce((s,b)=>s+brands[b],0);
     return{dateStr:r[fechaCol],date,brands,total};
-  }).filter(r=>r.date).sort((a,b)=>a.date-b.date);
+  }).filter(r=>r.date);
+  // Si el stock se subió dos veces el mismo día, queda la última carga (la fila más abajo en la hoja)
+  const histPorDia=new Map();histRows.forEach(r=>histPorDia.set(r.date.getTime(),r));
+  histRows=[...histPorDia.values()].sort((a,b)=>a.date-b.date);
   if(!histRows.length){
     DC('hist-evol');
     if(empty) empty.style.display='block';
@@ -6686,7 +6689,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     return `<svg class="ex-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M0,${h} L${line.replace(/ /g, ' L')} L${w},${h} Z"/><polyline points="${line}"/><circle cx="${l[0]}" cy="${l[1]}" r="3"/></svg>`;
   };
   const chip = (cur, ref, unit) => { if (ref == null || !isFinite(ref) || (ref === 0 && cur === 0)) return ''; const d = cur - ref; if (Math.abs(d) < 0.5) return '<span class="ex-chip ex-eq">= prom.</span>'; return `<span class="ex-chip ${d > 0 ? 'ex-up' : 'ex-dn'}">${d > 0 ? '▲ +' : '▼ '}${Math.round(d)} vs prom.</span>`; };
-  // Variación contra el día anterior. upBad: en stock, averías y sin alistar subir es malo (rojo) y bajar es bueno (verde).
+  // Variación contra el día anterior. upBad: en averías y sin alistar subir es malo (rojo) y bajar es bueno (verde).
   const chipAnt = (cur, prev, upBad) => { if (prev == null || !isFinite(prev) || cur == null) return ''; const d = cur - prev; if (Math.abs(d) < 0.5) return '<span class="ex-chip ex-eq">= día ant.</span>'; return `<span class="ex-chip ${(d > 0) !== !!upBad ? 'ex-up' : 'ex-dn'}">${d > 0 ? '▲ +' : '▼ '}${Math.round(d)} vs día ant.</span>`; };
   // note (opcional): línea chica de aclaración bajo las estadísticas. Sin note, el HTML es idéntico al original.
   const card = (c, ico, title, big, lbl, chipHtml, sp, stats, go, note) => `<div class="ex-card" style="--c:${c}" role="button" tabindex="0" aria-label="${title}: ${big} ${lbl}. Abrir detalle" onclick="switchTab('${go}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('${go}')}">
@@ -6701,8 +6704,11 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   window.exData = function (ymd) {
     ymd = ymd || ymdSel();
     const mes = ymd.slice(0, 7), days = lastWeekdays(ymd, 14);
+    // Alistaje y Movimientos son del día del cierre (ayer). Stock, Averías y Sin alistar son fotos: se muestran las del día
+    // siguiente hábil al cierre (con el cierre de ayer, la de hoy), sin pasar de hoy.
+    const hoyYmd = ymdOf(new Date()), fotoYmd = (() => { const d = parseYmd(ymd); do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); const k = ymdOf(d); return k < hoyYmd ? k : hoyYmd; })(), fotoDays = lastWeekdays(fotoYmd, 14);
     const prevM = (() => { const [y, m] = mes.split('-').map(Number); return ymdOf(new Date(y, m - 2, 1)).slice(0, 7); })();
-    const out = { ymd, mes, prevM, days, ali: null, avr: null, mov: null, stk: null, alerts: [] };
+    const out = { ymd, mes, prevM, days, fotoYmd, hoyYmd, ali: null, avr: null, mov: null, stk: null, alerts: [] };
     const alerts = out.alerts;
 
     // ── ALISTAJE (por fecha de fin _fin)
@@ -6752,7 +6758,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
         add(avrGV(r, 'Chasis'), avrGV(r, 'Desc. del Problema'), avrPF(avrGV(r, 'Fecha de Carga')), avrPF(avrGV(r, 'Fecha Ultimo Estado')) || new Date(0), avrPF(avrGV(r, 'Fecha Factura')), avrPF(avrGV(r, 'Fecha de Dominio')), String(avrGV(r, 'Dominio') || '').trim());
       });
       // La serie cuenta unidades (chasis distintos), igual que el número grande
-      out.ava.serie = days.map(k => { const d = fin(k); return new Set(it.filter(x => x.fc <= d && x.fcom <= d && !(x.rep && x.rep <= d)).map(x => x.u)).size; });
+      out.ava.serie = fotoDays.map(k => { const d = fin(k); return new Set(it.filter(x => x.fc <= d && x.fcom <= d && !(x.rep && x.rep <= d)).map(x => x.u)).size; });
     }
 
     // ── MOVIMIENTOS 0km (por Fecha de Pedido, sin estimados)
@@ -6767,7 +6773,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     const live = (typeof stkAll !== 'undefined' && stkAll.length) ? stkAll : null;
     const hist = (typeof histRows !== 'undefined' && histRows.length) ? histRows.filter(r => r.date).map(r => [ymdOf(r.date), r.total]).sort() : [];
     if (live || hist.length) {
-      const h = hist.filter(x => x[0] <= ymd), hv = h.length ? h[h.length - 1] : null;
+      const h = hist.filter(x => x[0] <= fotoYmd), hv = h.length ? h[h.length - 1] : null;
       const st = { total: hv ? hv[1] : live.length, corte: hv ? hv[0] : null, serie: h.slice(-14).map(x => x[1]), live: null };
       if (live) {
         const cap = getCap(), crit = getCrit(), nCrit = live.filter(r => r.ageClass === 'crit').length;
@@ -6925,12 +6931,16 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
         // Lo de abajo es la foto actual; el número grande es el último corte histórico. Se aclara para no mezclarlos.
         note = 'Ocupación, críticas y fact./pat.: foto actual de ' + fmt(L.n) + ' u.' + (t ? ' (descargada ' + t + ')' : '');
       }
-      cards.push(card('#06b6d4', '🏭', 'Stock en predio', fmt(s.total), s.corte ? 'unidades 0km · cierre ' + dmy(s.corte) : 'unidades 0km · foto actual', s.corte && s.serie.length > 1 ? chipAnt(s.total, s.serie[s.serie.length - 2], true) : '', spark(s.serie, false), stats, 'stk', (note ? note + '<br>' : '') + (s.corte ? 'La fecha del corte es la de subida del archivo, no necesariamente la del cierre real.' : '')));
+      cards.push(card('#06b6d4', '🏭', 'Stock en predio', fmt(s.total), s.corte ? 'unidades 0km · stock ' + (s.corte === D.hoyYmd ? 'de hoy' : 'del ' + dmy(s.corte)) : 'unidades 0km · foto actual', s.corte && s.serie.length > 1 ? chipAnt(s.total, s.serie[s.serie.length - 2]) : '', spark(s.serie, false), stats, 'stk', (note ? note + '<br>' : '') + (s.corte ? 'La fecha del corte es la de subida del archivo, no necesariamente la del cierre real.' : '')));
     } else cards.push(card('#06b6d4', '🏭', 'Stock en predio', '—', 'sin datos cargados', '', '', [], 'stk'));
 
-    if (D.ava) cards.push(card('#ef4444', '🔧', 'Averías', fmt(D.ava.u), 'unidades patentadas o facturadas con averías activas', D.ava.serie && D.ava.serie.length > 1 ? chipAnt(D.ava.u, D.ava.serie[D.ava.serie.length - 2], true) : '', spark(D.ava.serie, false),
-      [[fmt(D.ava.uPat), D.ava.uPat === 1 ? 'patentada' : 'patentadas'], [fmt(D.ava.uFac), D.ava.uFac === 1 ? 'facturada' : 'facturadas'], [fmt(D.ava.n), D.ava.n === 1 ? 'avería activa' : 'averías activas']], 'avr',
-      'Foto del último reporte de averías activas'));
+    // Con el cierre de ayer la foto es la de hoy (el reporte de activas, que se actualiza en el día). Con un cierre más viejo
+    // se usa la serie reconstruida de ese día y no se muestran patentadas/facturadas (son de la foto actual).
+    const avaHoy = D.fotoYmd === D.hoyYmd;
+    if (D.ava) { const sv = D.ava.serie || [], big = avaHoy ? D.ava.u : sv[sv.length - 1];
+      cards.push(card('#ef4444', '🔧', 'Averías', fmt(big), 'unidades patentadas o facturadas con averías activas · ' + (avaHoy ? 'hoy' : dmy(D.fotoYmd)), sv.length > 1 ? chipAnt(big, sv[sv.length - 2], true) : '', spark(sv, false),
+      avaHoy ? [[fmt(D.ava.uPat), D.ava.uPat === 1 ? 'patentada' : 'patentadas'], [fmt(D.ava.uFac), D.ava.uFac === 1 ? 'facturada' : 'facturadas'], [fmt(D.ava.n), D.ava.n === 1 ? 'avería activa' : 'averías activas']] : [], 'avr',
+      avaHoy ? 'Foto del último reporte de averías activas' : 'Reconstruido con los reportes de activas y reparadas')); }
     else cards.push(card('#ef4444', '🔧', 'Averías', '—', 'sin reporte de averías activas', '', '', [], 'avr'));
 
     // Patentados/facturados del predio sin alistaje (foto actual del stock × reporte de alistaje)
@@ -6939,7 +6949,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const nP = SA.filter(x => x.estado === 'Patentado').length, viejo = SA.length ? SA[0].desde : null;
       const saS = typeof aliSinAlistarSerie === 'function' ? aliSinAlistarSerie(lastWeekdays(ymdOf(new Date()), 14)) : null;
       if (saS) saS[saS.length - 1] = SA.length; // el último punto es la foto de hoy, igual que el número grande
-      cards.push(card('#f59e0b', '🧽', 'Sin alistar', fmt(SA.length), 'patentados y facturados en predio sin alistaje', saS ? chipAnt(SA.length, saS[saS.length - 2], true) : '', saS ? spark(saS, false) : '',
+      cards.push(card('#f59e0b', '🧽', 'Sin alistar', fmt(SA.length), 'patentados y facturados en predio sin alistaje · hoy', saS ? chipAnt(SA.length, saS[saS.length - 2], true) : '', saS ? spark(saS, false) : '',
         [[fmt(nP), nP === 1 ? 'patentado' : 'patentados'], [fmt(SA.length - nP), SA.length - nP === 1 ? 'facturado' : 'facturados'], [viejo == null ? '—' : viejo + ' d', 'facturado hace más']], 'ali',
         'Foto actual del stock cruzada por N° interno con el reporte de alistaje. Días contados desde la Fecha Factura del stock. Gráfico aproximado: los días anteriores se arman con el stock de hoy, así que no ven los autos que ya se entregaron.'));
     } else cards.push(card('#f59e0b', '🧽', 'Sin alistar', '—', 'falta el stock o el alistaje', '', '', [], 'ali'));
