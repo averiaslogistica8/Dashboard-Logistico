@@ -4988,11 +4988,35 @@ function aliRenderSinAlistar(){
   const nP=L.filter(x=>x.estado==='Patentado').length,nF=L.length-nP;
   if(cnt)cnt.textContent=L.length+(L.length===1?' unidad':' unidades');
   if(!L.length){box.innerHTML='<div style="color:var(--green);font-size:13px">✅ Todos los patentados y facturados del predio tienen alistaje.</div>';return;}
-  const dmy=d=>d?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
   const porM=MARCAS.map(m=>[m,L.filter(x=>x.marca===m).length]).filter(x=>x[1]).map(([m,n])=>`${MA[m]||m} <b>${n}</b>`).join(' · ');
-  box.innerHTML=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--text-mid);margin-bottom:12px"><span><b style="color:var(--text)">${nP}</b> patentados</span><span><b style="color:var(--text)">${nF}</b> facturados</span><span>${porM}</span><span style="color:var(--text-dim)">Foto actual del stock · cruce por N° interno con el reporte de alistaje</span></div>
-  <div class="twrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Interno</th><th>Marca</th><th>Modelo</th><th>Color</th><th>Estado</th><th>Fecha factura</th><th>Días desde factura</th><th>Días en predio</th><th>Dique</th></tr></thead><tbody>${
-    L.map(x=>`<tr><td><strong>${avrEsc(x.interno)}</strong></td><td>${avrEsc(MA[x.marca]||x.marca)}</td><td>${avrEsc(x.modelo)}</td><td>${avrEsc(x.color)}</td><td><span class="mbadge" style="background:${x.estado==='Patentado'?'rgba(245,158,11,.14);color:var(--orange)':'rgba(59,130,246,.14);color:var(--blue)'}">${x.estado}</span></td><td>${dmy(x.fecha)}</td><td style="font-weight:700">${x.desde??'—'}</td><td>${x.predio??'—'}</td><td>${avrEsc(x.ubic)}</td></tr>`).join('')}</tbody></table></div>`;
+  box.innerHTML=`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--text-mid);margin-bottom:12px"><span><b style="color:var(--text)">${nP}</b> patentados</span><span><b style="color:var(--text)">${nF}</b> facturados</span><span>${porM}</span><span style="color:var(--text-dim)">Foto actual del stock · cruce por N° interno con el reporte de alistaje</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center"><input type="text" id="ali-sa-q" placeholder="Buscar interno, marca, modelo, color…" value="${avrEsc(aliSaQ)}" oninput="aliSaQ=this.value;aliSaTabla()" aria-label="Buscar en el listado" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;width:250px;outline:none;">
+    <button class="clrbtn" onclick="aliSaExcel()" title="Descarga el listado (con la búsqueda aplicada)">⬇ Excel</button></span></div>
+  <div class="twrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Interno</th><th>Marca</th><th>Modelo</th><th>Color</th><th>Estado</th><th>Fecha factura</th><th>Días desde factura</th><th>Días en predio</th><th>Dique</th></tr></thead><tbody id="ali-sa-body"></tbody></table></div>`;
+  aliSaTabla();
+}
+// Búsqueda del listado: cada palabra tiene que aparecer en alguna columna (interno, marca, modelo, color, estado, fecha o dique)
+let aliSaQ='';
+function aliSaDmy(d){return d?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';}
+function aliSaFiltrada(){
+  const L=aliSinAlistarStock()||[],ws=avrU(aliSaQ).split(' ').filter(Boolean);
+  if(!ws.length)return L;
+  return L.filter(x=>{const t=avrU([x.interno,x.marca,MA[x.marca]||'',x.modelo,x.color,x.estado,aliSaDmy(x.fecha),'dique '+x.ubic].join(' '));return ws.every(w=>t.includes(w));});
+}
+function aliSaTabla(){
+  const tb=document.getElementById('ali-sa-body');if(!tb)return;
+  const F=aliSaFiltrada();
+  tb.innerHTML=F.length?F.map(x=>`<tr><td><strong>${avrEsc(x.interno)}</strong></td><td>${avrEsc(MA[x.marca]||x.marca)}</td><td>${avrEsc(x.modelo)}</td><td>${avrEsc(x.color)}</td><td><span class="mbadge" style="background:${x.estado==='Patentado'?'rgba(245,158,11,.14);color:var(--orange)':'rgba(59,130,246,.14);color:var(--blue)'}">${x.estado}</span></td><td>${aliSaDmy(x.fecha)||'—'}</td><td style="font-weight:700">${x.desde??'—'}</td><td>${x.predio??'—'}</td><td>${avrEsc(x.ubic)}</td></tr>`).join('')
+    :'<tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Ninguna unidad coincide con la búsqueda</td></tr>';
+}
+function aliSaExcel(){
+  if(typeof XLSX==='undefined'){alert('No se pudo cargar el generador de Excel. Recargá la página y probá de nuevo.');return;}
+  const F=aliSaFiltrada();if(!F.length){alert('No hay unidades para descargar.');return;}
+  const ws=XLSX.utils.aoa_to_sheet([['Interno','Marca','Modelo','Color','Estado','Fecha factura','Días desde factura','Días en predio','Dique']].concat(
+    F.map(x=>[x.interno,MA[x.marca]||x.marca,x.modelo,x.color,x.estado,aliSaDmy(x.fecha),x.desde??'',x.predio??'',x.ubic])));
+  ws['!cols']=[10,12,22,22,11,13,10,10,7].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sin alistar');
+  const h=new Date();XLSX.writeFile(wb,'Patentados_facturados_sin_alistar_'+String(h.getDate()).padStart(2,'0')+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+h.getFullYear()+'.xlsx');
 }
 /* ══════════════════════════════════════════════════
    ALERTS
