@@ -1200,12 +1200,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           <label class="kmitem"><input type="checkbox" checked onchange="stkTK('stk-ck-prom',this.checked)"> Rotación del Predio</label>
           <label class="kmitem"><input type="checkbox" checked onchange="stkTK('stk-ck-crit',this.checked)"> Unidades Críticas</label>
           <div class="kmsep"></div>
-          <div class="kmlbl">Indicadores operativos</div>
-          <label class="kmitem"><input type="checkbox" checked onchange="stkTK('stk-ck-max',this.checked)"> Permanencia Máxima</label>
-          <label class="kmitem"><input type="checkbox" checked onchange="stkTK('stk-ck-marca',this.checked)"> Marca Dominante</label>
-          <label class="kmitem"><input type="checkbox" checked onchange="stkTK('stk-ck-modelo',this.checked)"> Modelo Frecuente</label>
-          <label class="kmitem"><input type="checkbox" checked onchange="stkTK('stk-ck-zona',this.checked)"> Densidad por Zona</label>
-          <div class="kmsep"></div>
           <div style="display:flex;gap:6px;padding:6px 14px">
             <button onclick="stkSetAllK(true)" class="kcfg-btn" style="flex:1;font-size:12px;padding:3px 8px">Todos</button>
             <button onclick="stkSetAllK(false)" class="kcfg-btn" style="flex:1;font-size:12px;padding:3px 8px">Ninguno</button>
@@ -1307,14 +1301,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
   <div class="ex-grid" id="ex-grid"></div>
   <div class="ex-row"><div class="ex-evo" id="ex-evo"></div><div class="ex-mx" id="ex-mx"></div></div>
   <div class="ex-alerts"><h3>Puntos de atención</h3><div id="ex-alerts"></div></div>
-  <div class="ex-acc"><h3>Accesos</h3><div class="ex-acc-g">
-    <button type="button" class="ex-accb" style="--c:#22c55e" onclick="exIrA('ali')">🚗 Alistaje</button>
-    <button type="button" class="ex-accb" style="--c:#ef4444" onclick="exIrA('avr')">🔧 Averías</button>
-    <button type="button" class="ex-accb" style="--c:#8b5cf6" onclick="exIrA('mov')">📦 Movimientos</button>
-    <button type="button" class="ex-accb" style="--c:#06b6d4" onclick="exIrA('stk')">🏭 Stock predio</button>
-    <button type="button" class="ex-accb" style="--c:#0ea5e9" onclick="exIrA('sc')">📒 Stock contable</button>
-    <button type="button" class="ex-accb" style="--c:#64748b" onclick="generarResumenDiario()">📄 PDF diario</button>
-  </div></div>
   <div class="ex-foot">Los números del día corresponden al cierre de la fecha elegida arriba (por defecto, ayer). Tocá una tarjeta para ir al detalle del área.</div>
   <details class="ex-diag" id="ex-diag"><summary>Estado de las fuentes de datos</summary><div id="ex-diag-body"></div></details>
 </div>
@@ -1758,58 +1744,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
 
           </div>
 
-          <!-- ── KPIs OPERATIVOS ── -->
-          <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>KPIs Operativos <em>Gestión diaria</em></div>
-          <div class="kgrid4">
-            <div class="kcard" id="stk-ck-max" style="--kc:var(--red)">
-              <div class="kcard-top">
-                <div class="kic" style="--kc:var(--red)">📈</div>
-                <div class="kinfo">
-                  <div class="klbl">Permanencia Máxima</div>
-                  <div style="display:flex;align-items:baseline;gap:4px">
-                    <div class="kval md" id="stk-k-max">—</div>
-                    <span class="kunit" style="color:var(--red)">días</span>
-                  </div>
-                  <div class="ksub" id="stk-k-max-s">Unidad más antigua en predio</div>
-                </div>
-              </div>
-            </div>
-            <div class="kcard" id="stk-ck-marca" style="--kc:var(--accent)">
-              <div class="kcard-top">
-                <div class="kic" id="kic-marca" style="--kc:var(--accent)">🏆</div>
-                <div class="kinfo">
-                  <div class="klbl">Marca Dominante</div>
-                  <div class="kval leader" id="stk-k-marca">—</div>
-                  <div class="ksub" id="stk-k-marca-s"></div>
-                </div>
-              </div>
-            </div>
-            <div class="kcard" id="stk-ck-modelo" style="--kc:var(--purple)">
-              <div class="kcard-top">
-                <div class="kic" style="--kc:var(--purple)">🔢</div>
-                <div class="kinfo">
-                  <div class="klbl">Modelo Más Frecuente</div>
-                  <div class="kval leader" id="stk-k-modelo">—</div>
-                  <div class="ksub" id="stk-k-modelo-s"></div>
-                </div>
-              </div>
-            </div>
-            <div class="kcard" id="stk-ck-zona" style="--kc:var(--accent)">
-              <div class="kcard-top">
-                <div class="kic" style="--kc:var(--accent)">📍</div>
-                <div class="kinfo">
-                  <div class="klbl">Densidad por Zona</div>
-                  <div class="kval md" id="stk-k-zona">—</div>
-                  <div class="ksub" id="stk-k-zona-s">Dique con más autos</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ── ALERTAS ── -->
-          <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Alertas Automáticas</div>
-          <div class="agrid" id="stk-alerts"></div>
-
           <!-- ── CHARTS ROW 1 ── -->
           <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Distribución del Stock</div>
           <div class="crow c2">
@@ -1860,42 +1794,19 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
 
           <!-- ── ESTADO OPERATIVO ── -->
           <div class="stitle"><span class="sdot" style="background:var(--purple)"></span>Estado Operativo del Stock</div>
-          <div class="crow c21">
+          <div class="crow">
             <div class="cc">
               <div class="ctitle">Detalle por Estado</div>
               <div id="stk-estado-list"></div>
             </div>
-            <div class="cc">
-              <div class="ctitle">Distribución por Estado</div>
-              <div class="ch260"><canvas id="stk-c-estado"></canvas></div>
-            </div>
           </div>
 
           <!-- ── CHARTS ROW 2 ── -->
-          <div class="stitle"><span class="sdot" style="background:var(--green)"></span>Modelos y Permanencia por Marca</div>
-          <div class="crow c2">
+          <div class="stitle"><span class="sdot" style="background:var(--green)"></span>Modelos</div>
+          <div class="crow">
             <div class="cc">
               <div class="ctitle">Top 10 Modelos en Stock</div>
               <div class="ch300"><canvas id="stk-c-modelos"></canvas></div>
-            </div>
-            <div class="cc">
-              <div class="ctitle">Permanencia Promedio por Marca · <span>días</span></div>
-              <div class="ch300"><canvas id="stk-c-marcadias"></canvas></div>
-              <div class="cstats cstats-4" id="stk-cs-marcadias"></div>
-            </div>
-          </div>
-
-          <!-- ── ANÁLISIS COMERCIAL ── -->
-          <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Análisis Comercial · Tiempo hasta Entrega</div>
-          <div class="crow c21" style="margin-bottom:14px">
-            <div class="cc">
-              <div class="ctitle">Distribución de Espera · Unidades Facturadas/Patentadas</div>
-              <div class="ch260"><canvas id="stk-c-fpwait"></canvas></div>
-              <div class="cstats" id="stk-cs-fpwait" style="grid-template-columns:repeat(3,1fr)"></div>
-            </div>
-            <div class="cc">
-              <div class="ctitle">Tiempo por Marca <span>días promedio sin entregar</span></div>
-              <div id="stk-fp-brand-detail" style="padding-top:8px"></div>
             </div>
           </div>
 
@@ -1920,12 +1831,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
         <!-- ── RIGHT COLUMN ── -->
         <div class="rcol">
 
-          <!-- Top 10 más antiguas -->
-          <div class="rpanel">
-            <div class="rp-hdr">⏱ Top 10 · Mayor Antigüedad</div>
-            <div id="stk-top5"></div>
-          </div>
-
           <!-- Top Facturados/Patentados sin entregar -->
           <div class="rpanel" id="stk-fp-panel" style="display:none">
             <div class="rp-hdr">🔒 Top 10 · Fact./Patent. Sin Entregar</div>
@@ -1944,11 +1849,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
             <div id="stk-brand-sum"></div>
           </div>
 
-          <!-- Top colores (solo si columna existe) -->
-          <div class="rpanel" id="stk-color-panel" style="display:none">
-            <div class="rp-hdr">🎨 Top Colores</div>
-            <div id="stk-color-sum"></div>
-          </div>
         </div>
       </div><!-- /dlayout -->
     </div><!-- /stk-dash -->
@@ -2016,19 +1916,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
             </div>
           </div>
 
-          <!-- KPIs Operativos -->
-          <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>KPIs Operativos <em>Gestión diaria</em></div>
-          <div class="kgrid4">
-            <div class="kcard" id="mt-ck-cob" style="--kc:var(--blue)"><div class="kcard-top"><div class="kic" style="--kc:var(--blue)">📅</div><div class="kinfo"><div class="klbl">Días Activos</div><div class="kval md" id="mt-k-cob">—</div><div class="ksub" id="mt-k-cob-s">Cobertura del período</div></div></div></div>
-            <div class="kcard" id="mt-ck-marcatop" style="--kc:var(--moto)"><div class="kcard-top"><div class="kic" style="--kc:var(--moto)">🏷️</div><div class="kinfo"><div class="klbl">Marca Predominante</div><div class="kval leader" id="mt-k-marcatop">—</div><div class="ksub" id="mt-k-marcatop-s"></div></div></div></div>
-            <div class="kcard" id="mt-ck-avgop" style="--kc:var(--blue)"><div class="kcard-top"><div class="kic" style="--kc:var(--blue)">👥</div><div class="kinfo"><div class="klbl">Promedio por Op./Día</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval md" id="mt-k-avgop">—</div><span class="kunit" style="color:var(--blue)">motos</span></div><div class="ksub">Rendimiento promedio</div><div class="kmeta"><div id="mt-k-avgop-m"></div></div></div></div></div>
-            <div class="kcard" id="mt-ck-capd" style="--kc:var(--moto)"><div class="kcard-top"><div class="kic" style="--kc:var(--moto)">⚙️</div><div class="kinfo"><div class="klbl">Capacidad Diaria</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval md" id="mt-k-capd">—</div><span class="kunit">motos/día</span></div><div class="ksub" id="mt-k-capd-s"></div></div></div></div>
-          </div>
-
-          <!-- Alertas -->
-          <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Alertas Automáticas</div>
-          <div class="agrid" id="mt-alerts"></div>
-
           <!-- Charts: rendimiento + diario -->
           <div class="stitle"><span class="sdot" style="background:var(--green)"></span>Rendimiento Diario vs Capacidad</div>
           <div class="crow c21">
@@ -2054,23 +1941,11 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
             </div>
           </div>
 
-          <!-- Tendencia semanal -->
-          <div class="stitle"><span class="sdot" style="background:var(--text-mid)"></span>Tendencia Semanal <em>Rendimiento promedio</em></div>
-          <div class="tgrid" id="mt-tend-grid"></div>
-
           <!-- Heatmap operario x semana -->
           <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Mapa de Rendimiento · Operario × Semana</div>
           <div class="cc" style="margin-bottom:14px">
             <div class="ctitle">Rendimiento individual por semana <span>% vs capacidad diaria · últimas 10 semanas</span></div>
             <div id="mt-op-heatmap" style="margin-top:4px"></div>
-          </div>
-
-          <!-- Charts: operario + marca -->
-          <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Por Operario y Marca</div>
-          <div class="crow c3">
-            <div class="cc"><div class="ctitle">Alistadas por Operario</div><div class="ch260"><canvas id="mt-c-op"></canvas></div></div>
-            <div class="cc"><div class="ctitle">Distribución por Marca</div><div class="ch260"><canvas id="mt-c-marca"></canvas></div></div>
-            <div class="cc"><div class="ctitle">Rendimiento vs Cap. Individual</div><div class="ch260"><canvas id="mt-c-oprend"></canvas></div></div>
           </div>
 
           <!-- Tabla operarios -->
@@ -2095,15 +1970,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
             <div class="pagination"><span id="mt-pag-info"></span><button class="pbtn" id="mt-prev" onclick="mtCP(-1)">‹ Ant</button><button class="pbtn" id="mt-next" onclick="mtCP(1)">Sig ›</button></div>
           </div>
 
-          <!-- Tabla diaria -->
-          <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle Diario</div>
-          <div class="cc" style="margin-bottom:28px">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-              <div class="ctitle" style="margin:0">Alistadas por día <span id="mt-tbl2-cnt" style="font-weight:400;color:var(--text-dim)"></span></div>
-              <span style="font-size:12px;color:var(--text-dim)">🟢 ≥ cap &nbsp;🟡 ≥ 75% &nbsp;🔴 &lt; 75%</span>
-            </div>
-            <div class="twrap"><table><thead><tr><th>Día</th><th>Total</th><th>Capacidad</th><th>Rendimiento</th></tr></thead><tbody id="mt-tbl2-body"></tbody></table></div>
-          </div>
 
         </div>
 
@@ -2203,12 +2069,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
         <div class="cc"><div class="ctitle">Distribución por Estado</div><div class="ch300"><canvas id="smt-c-estado"></canvas></div></div>
       </div>
 
-      <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Permanencia · Días en Predio</div>
-      <div class="cc" style="margin-bottom:14px">
-        <div class="ctitle">Antigüedad por Unidad <span id="smt-periodo-lbl"></span></div>
-        <div class="ch300"><canvas id="smt-c-dias"></canvas></div>
-      </div>
-
       <div class="dlayout">
         <div class="mcol">
           <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle de Unidades</div>
@@ -2238,10 +2098,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           </div>
         </div>
         <div class="rcol">
-          <div class="rpanel">
-            <div class="rp-hdr">⏱ Top 10 · Mayor Antigüedad</div>
-            <div id="smt-top10"></div>
-          </div>
           <div class="rpanel">
             <div class="rp-hdr">🏷️ Resumen por Marca</div>
             <div id="smt-brand-sum"></div>
@@ -3004,25 +2860,8 @@ function aliProcess(raw){
   window._aC={marca:fc('marca'),op:fc('operario'),fin:fc('Fecha Finalizado','finalizado'),arri:fc('Fecha Arribo','arribo'),clr:fc('Color','color'),entrega:fc('turno entr','turno de entrega','entrega'),id:fc('interno','n° interno','dominio','patente'),modelo:fc('modelo','desc. modelo','descripcion')};
   aliAll=aliAll.filter(r=>MARCAS.includes((r[window._aC.marca]||'').toUpperCase()));
   setTimeout(()=>{try{if(typeof mvdAll!=='undefined'&&mvdAll.length)mvdRender();}catch(e){}},0);
-  setTimeout(()=>{try{if(typeof stkAll!=='undefined'&&stkAll.length){stkRenderAlerts();stkRenderTable();}aliRenderSinAlistar();}catch(e){}},0); // marca "Sin alistar" en Stock y lista en Alistaje
+  setTimeout(()=>{try{if(typeof stkAll!=='undefined'&&stkAll.length)stkRenderTable();aliRenderSinAlistar();}catch(e){}},0); // marca "Sin alistar" en Stock y lista en Alistaje
   aliAll.forEach(r=>{r._fin=aliPD(r[window._aC.fin]);r._arri=aliPD(r[window._aC.arri]);r._marca=(r[window._aC.marca]||'').toUpperCase();r._op=(r[window._aC.op]||'Sin operario').trim();r._clr=(r[window._aC.clr]||'').trim()||'Sin dato';r._entrega=aliPD(r[window._aC.entrega]);r._id=(window._aC.id?r[window._aC.id]||'':'').toString().trim();r._modelo=(window._aC.modelo?r[window._aC.modelo]||'':'').toString().trim();});
-  // ── Build predio list: autos sin fecha de entrega, ordenados por días en predio ──
-  window._aliPredioList=(()=>{
-    const today=new Date();today.setHours(0,0,0,0);
-    const map={};
-    aliAll.forEach(r=>{
-      const key=r._id;if(!key||!r._arri)return;
-      if(!map[key]){map[key]={id:key,marca:r._marca,modelo:r._modelo,arri:r._arri,entregado:false};}
-      else if(r._arri<map[key].arri){map[key].arri=r._arri;map[key].marca=r._marca;map[key].modelo=r._modelo;}
-      if(r._entrega)map[key].entregado=true;
-    });
-    return Object.values(map)
-      .filter(u=>!u.entregado)
-      .map(u=>({...u,dias:Math.floor((today-u.arri)/86400000),arriboFmt:u.arri.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'})}))
-      .filter(u=>u.dias>=0)
-      .sort((a,b)=>b.dias-a.dias);
-  })();
-  if(typeof movUpdateRankings==='function'&&movGrouped.length)movUpdateRankings();
   const meses=[...new Set(aliAll.map(r=>r._fin?aliYM(r._fin):'').filter(Boolean))].sort();
   const marcas=[...new Set(aliAll.map(r=>r._marca).filter(Boolean))].sort();
   const ops=[...new Set(aliAll.map(r=>r._op).filter(Boolean))].sort();
@@ -3411,24 +3250,6 @@ function aliClosePanel(){document.getElementById('ali-dpanel').classList.remove(
 
         </div><!-- /mcol -->
 
-        <!-- ── COLUMNA LATERAL ── -->
-        <div class="rcol">
-          <div class="rpanel">
-            <div class="rp-hdr">🔁 Top movimientos</div>
-            <div id="mov-top-movimientos" style="padding:14px">
-              <div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Cargando...</div>
-            </div>
-          </div>
-          <div class="rpanel">
-            <div class="rp-hdr">⏳ Más tiempo en predio</div>
-            <div style="padding:6px 14px 4px;font-size:12px;color:var(--text-dim);display:flex;gap:12px">
-              <span>🟢 &lt;15d</span><span>🟡 15-30d</span><span>🔴 &gt;30d</span>
-            </div>
-            <div id="mov-top-predio" style="padding:14px">
-              <div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Cargando...</div>
-            </div>
-          </div>
-        </div><!-- /rcol -->
 
       </div><!-- /dlayout -->
     </div><!-- /mov-dash -->
@@ -3488,23 +3309,6 @@ function movProcess(data){
   console.log('[MOV] Columnas detectadas:',cols);
 
   movSynRows=movBuildSynRows(movAllRows,cols);
-
-  // Predio list (unidades actualmente en el predio)
-  window._movPredioList=(()=>{
-    const today=new Date();today.setHours(0,0,0,0);
-    const SALIDA=new Set(['ENTREGA CON UNIDAD FACTURADA','ENTREGA USADOS','TRASLADO','USADO VENDIDO A REVENTA','USADO VENDIDO SIN FACTURAR','VENDIDO A REVENTA','VENDIDO SIN FACTURAR','EXHIBICION','EXHIBICION USADOS','EXHIBICION VW','EXHIBICION FORD','EXHIBICION GM','EXHIBICION AUDI','UNIDADA DEVUELTA A FABRICA']);
-    const map={};
-    movAllRows.forEach(r=>{
-      const key=r[cols.interno];if(!key)return;
-      const mot=(r[cols.motivo]||'').toUpperCase().trim();
-      const fecha=movParseDate(r[cols.fechaEstado]);
-      if(!map[key])map[key]={id:key,marca:r[cols.marca],modelo:r[cols.modelo],ultArribo:null,entregado:false,esUsado:false};
-      if(mot==='ARRIBO DE UNIDAD'&&fecha){if(!map[key].ultArribo||fecha>map[key].ultArribo)map[key].ultArribo=fecha;}
-      if(SALIDA.has(mot))map[key].entregado=true;
-      if(!map[key].esUsado&&movEsUsado(r,cols))map[key].esUsado=true;
-    });
-    return Object.values(map).filter(u=>u.ultArribo&&!u.entregado&&!u.esUsado).map(u=>({...u,dias:Math.floor((today-u.ultArribo)/86400000),arriboFmt:movFmtDate(u.ultArribo)})).filter(u=>u.dias>=0).sort((a,b)=>b.dias-a.dias);
-  })();
 
   // Poblar selectores de filtro
   const motivos=[...new Set(movSynRows.map(r=>r[cols.motivo]).filter(Boolean))].sort();
@@ -3567,7 +3371,6 @@ function movApplyFilters(){
   movUpdateCharts(rows);
   movFiltered=[...movGrouped];
   movSortTable(movSortKey,true);
-  movUpdateRankings();
 }
 
 function movDownloadCSV(){
@@ -3642,7 +3445,7 @@ function movApplyDateFilter(){
   const smes=document.getElementById('mov-smes');if(smes)smes.value=movSelDate;
   const rows=movGetFiltered();
   movUpdateKPIs(rows);movUpdateCharts(rows);
-  movGrouped=movRegroup(rows);movFiltered=[...movGrouped];movSortTable(movSortKey,true);movUpdateRankings();
+  movGrouped=movRegroup(rows);movFiltered=[...movGrouped];movSortTable(movSortKey,true);
 }
 function movClearDateSelection(){
   movSelDate=null;
@@ -3656,7 +3459,7 @@ function movApplyMotivoFilter(){
   ST('mov-motivo-chip-val',movSelMotivo);
   const rows=movGetFiltered();
   movUpdateKPIs(rows);movUpdateCharts(rows);
-  movGrouped=movRegroup(rows);movFiltered=[...movGrouped];movSortTable(movSortKey,true);movUpdateRankings();
+  movGrouped=movRegroup(rows);movFiltered=[...movGrouped];movSortTable(movSortKey,true);
 }
 function movClearMotivoSelection(){movSelMotivo=null;document.getElementById('mov-motivo-chip').style.display='none';movApplyFilters();}
 
@@ -3665,7 +3468,7 @@ function movApplyDestFilter(){
   ST('mov-dest-chip-val',movSelDest);
   const rows=movGetFiltered();
   movUpdateKPIs(rows);movUpdateCharts(rows);
-  movGrouped=movRegroup(rows);movFiltered=[...movGrouped];movSortTable(movSortKey,true);movUpdateRankings();
+  movGrouped=movRegroup(rows);movFiltered=[...movGrouped];movSortTable(movSortKey,true);
 }
 function movClearDestSelection(){movSelDest=null;document.getElementById('mov-dest-chip').style.display='none';movApplyFilters();}
 
@@ -3808,38 +3611,6 @@ function movOpenPanel(id){
   document.getElementById('mov-overlay').classList.add('show');
 }
 function movClosePanel(){document.getElementById('mov-dpanel').classList.remove('open');document.getElementById('mov-overlay').classList.remove('show');}
-
-// ── MOV RANKINGS (sidebars) ──
-function movUpdateRankings(){
-  const medals=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
-
-  // TOP MOVIMIENTOS — directo de movGrouped (ya filtrado)
-  const elMov=document.getElementById('mov-top-movimientos');
-  if(elMov){
-    const top10=[...movGrouped].sort((a,b)=>b.movimientos-a.movimientos).slice(0,10);
-    const max=top10.length?top10[0].movimientos:1;
-    elMov.innerHTML=top10.length
-      ?top10.map((u,i)=>{const pct=Math.round(u.movimientos/max*100);return`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px"><span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px" title="${u.id}">${medals[i]} ${u.id} <span style="font-weight:400;color:var(--text-dim);font-size:12px">${u.marca||''}</span></span><span style="font-size:13px;font-weight:800;color:var(--purple);white-space:nowrap;margin-left:6px">${u.movimientos}</span></div><div style="background:var(--border);border-radius:3px;height:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--purple);border-radius:3px;transition:width .4s"></div></div></div>`;}).join('')
-      :'<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Sin datos</div>';
-  }
-
-  // MÁS TIEMPO EN PREDIO — de _movPredioList filtrada por marca
-  const elPredio=document.getElementById('mov-top-predio');
-  if(!elPredio)return;
-  const predioList=window._movPredioList;
-  if(!predioList){elPredio.innerHTML='<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Cargando...</div>';return;}
-  if(movFilterTipo==='usado'){elPredio.innerHTML='<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">Sin unidades para este filtro</div>';return;}
-  const marcaFiltro=(document.getElementById('mov-sel-marca')?.value||'').toLowerCase();
-  const top10p=predioList.filter(u=>!marcaFiltro||(u.marca||'').toLowerCase()===marcaFiltro).slice(0,10);
-  if(!top10p.length){elPredio.innerHTML='<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:20px 0">No hay unidades en predio para este filtro</div>';return;}
-  const maxDias=top10p[0].dias;
-  elPredio.innerHTML=top10p.map((u,i)=>{
-    const pct=Math.round(u.dias/maxDias*100);
-    const cls=u.dias>30?'var(--red)':u.dias>15?'var(--orange)':'var(--green)';
-    const sub=u.modelo||u.marca||'';
-    return`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px"><span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px" title="${u.id}">${medals[i]} ${u.id} <span style="font-weight:400;color:var(--text-dim);font-size:12px">${sub}</span></span><span style="font-size:13px;font-weight:800;color:${cls};white-space:nowrap;margin-left:6px">${u.dias}d</span></div><div style="background:var(--border);border-radius:3px;height:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cls};border-radius:3px;transition:width .4s"></div></div><div style="font-size:12px;color:var(--text-dim);margin-top:2px">Arribo: ${u.arriboFmt}</div></div>`;
-  }).join('');
-}
 
 // ══════════════════════════════════════════════════════════════
 // AUTO-LOAD DESDE GOOGLE SHEETS
@@ -4736,12 +4507,10 @@ function stkClear(){
 ══════════════════════════════════════════════════ */
 function stkRenderAll(){
   stkRenderKPIs();
-  stkRenderAlerts();
   stkRenderCharts();
   stkRenderRightCol();
   stkRenderModRankings();
   stkRenderHeatmap();
-  stkRenderFactPat();
   stkRT();
 }
 
@@ -4768,17 +4537,11 @@ function stkRenderKPIs(){
   const ocup=total/cap*100;
   const rowsF=rows.filter(r=>r.dias!==null);
   const prom=rowsF.length?Math.round(rowsF.reduce((s,r)=>s+r.dias,0)/rowsF.length):null;
-  const maxDias=rowsF.length?Math.max(...rowsF.map(r=>r.dias)):null;
   const nCrit=rows.filter(r=>r.ageClass==='crit').length;
   const nWarn=rows.filter(r=>r.ageClass==='warn').length;
   const nOk=rows.filter(r=>r.ageClass==='ok').length;
   const nND=rows.filter(r=>r.ageClass==='nd').length;
 
-  const mCnt={}; rows.forEach(r=>mCnt[r.marcaNorm]=(mCnt[r.marcaNorm]||0)+1);
-  const topM=Object.entries(mCnt).sort((a,b)=>b[1]-a[1])[0];
-  const BNAMES=['volkswagen','ford','chevrolet','audi','vw'];
-  const modCnt={}; rows.forEach(r=>{const m=(r.modelo||'').trim();if(m&&!BNAMES.includes(m.toLowerCase()))modCnt[m]=(modCnt[m]||0)+1;});
-  const topMod=Object.entries(modCnt).sort((a,b)=>b[1]-a[1])[0];
 
   // TOTAL
   ST('stk-k-total',total.toLocaleString('es-AR'));
@@ -4821,13 +4584,6 @@ function stkRenderKPIs(){
   stkDrawSpark('sp-crit',[nOk,nWarn,nCrit],'var(--red)');
   ST('sp-crit-t',`${nWarn} en alerta (${alert2}–${crit}d)`);
 
-  // MÁXIMA
-  ST('stk-k-max',maxDias!==null?maxDias:'—');
-  if(maxDias!==null){
-    const mx=rowsF.find(r=>r.dias===maxDias);
-    ST('stk-k-max-s',mx&&mx.modelo?`${mx.marcaNorm} · ${mx.modelo}`:'Unidad más antigua');
-  }
-
   // FACTURADOS / PATENTADOS / SIN ENTREGAR
   const estUp=s=>(s||'').toUpperCase().trim();
   const nFact=rows.filter(r=>estUp(r.estado)==='FACTURADO').length;
@@ -4852,34 +4608,6 @@ function stkRenderKPIs(){
   ST('stk-k-fpcrit-s',`Más de ${crit} días sin entregar`);
   const bfpc=ge_stk('stk-b-fpcrit');
   if(bfpc){bfpc.className='kbadge '+(nFPcrit>0?'bred':'bgrn');bfpc.textContent=nFPcrit>0?`${pct(nFPcrit)}% del stock`:'Sin críticos';}
-
-  // MARCA DOMINANTE
-  if(topM){
-    ST('stk-k-marca',topM[0]);
-    ST('stk-k-marca-s',`${topM[1]} uds. · ${total?((topM[1]/total)*100).toFixed(1):0}% del stock`);
-    const bc=BRAND_C[topM[0]]||'var(--accent)';
-    ge_stk('stk-ck-marca')?.style.setProperty('--kc',bc);
-    ge_stk('kic-marca')?.style.setProperty('--kc',bc);
-  }
-
-  // MODELO
-  if(topMod){
-    ST('stk-k-modelo',topMod[0]);
-    ST('stk-k-modelo-s',`${topMod[1]} unidades`);
-  }
-
-  // DENSIDAD POR ZONA
-  const zonaCnt={};
-  rows.forEach(r=>{const z=(r.ubicacion||'').trim();if(z)zonaCnt[z]=(zonaCnt[z]||0)+1;});
-  const topZona=Object.entries(zonaCnt).sort((a,b)=>b[1]-a[1])[0];
-  const zonaEl=ge_stk('stk-k-zona'), zonaSEl=ge_stk('stk-k-zona-s');
-  if(topZona){
-    if(zonaEl) zonaEl.textContent=/^dique\b/i.test(topZona[0].trim())?topZona[0]:`Dique ${topZona[0]}`;
-    if(zonaSEl) zonaSEl.textContent=`${topZona[1]} unidades · dique más cargado`;
-  } else {
-    if(zonaEl) zonaEl.textContent='—';
-    if(zonaSEl) zonaSEl.textContent='Sin datos de ubicación';
-  }
 }
 
 // Patentado en el predio sin alistaje finalizado (cruce por N° interno con la hoja de Alistaje).
@@ -4954,37 +4682,6 @@ function aliSaExcel(){
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sin alistar');
   const h=new Date();XLSX.writeFile(wb,'Patentados_facturados_sin_alistar_'+String(h.getDate()).padStart(2,'0')+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+h.getFullYear()+'.xlsx');
 }
-/* ══════════════════════════════════════════════════
-   ALERTS
-══════════════════════════════════════════════════ */
-function stkRenderAlerts(){
-  const rows=stkFiltered, total=rows.length;
-  const crit=getCrit(), alert2=getAlert(), cap=getCap();
-  const nCrit=rows.filter(r=>r.ageClass==='crit').length;
-  const nWarn=rows.filter(r=>r.ageClass==='warn').length;
-  const nND=rows.filter(r=>r.ageClass==='nd').length;
-  const ocup=total/cap*100;
-  const fpEstados=['FACTURADO','PATENTADO'];
-  const fpRowsAl=rows.filter(r=>fpEstados.includes((r.estado||'').toUpperCase().trim()));
-  const nFPcritAl=fpRowsAl.filter(r=>r.ageClass==='crit').length;
-
-  const alerts=[];
-  if(nFPcritAl>0) alerts.push({ico:'🚨',ac:'var(--red)',title:`${nFPcritAl} Facturado${nFPcritAl>1?'s':''}/Patentado${nFPcritAl>1?'s':''} crítico${nFPcritAl>1?'s':''}`,sub:`Operación comercial cerrada y más de ${crit} días sin entregar. Prioridad máxima.`});
-  const sinAl=rows.filter(stkSinAlistar),nSA=sinAl.length;
-  if(nSA>0) alerts.push({ico:'🧽',ac:'var(--orange)',title:`${nSA} patentado${nSA>1?'s':''} sin alistar`,sub:(nSA<=8?'Internos '+sinAl.map(r=>r.vin).join(', ')+'. ':'')+'Están patentados y todavía no tienen alistaje finalizado.'});
-  if(nCrit>0) alerts.push({ico:'🔴',ac:'var(--red)',title:`${nCrit} unidad${nCrit>1?'es':''} crítica${nCrit>1?'s':''}`,sub:`Más de ${crit} días en predio. Requieren atención inmediata.`});
-  if(nWarn>0) alerts.push({ico:'🟡',ac:'var(--orange)',title:`${nWarn} unidad${nWarn>1?'es':''} en alerta`,sub:`Entre ${alert2} y ${crit} días. Monitorear de cerca.`});
-  if(ocup>80) alerts.push({ico:'📊',ac:'var(--orange)',title:`Ocupación elevada · ${ocup.toFixed(1)}%`,sub:`El predio supera el 80% de capacidad máxima (${cap} lugares).`});
-  if(nND>0) alerts.push({ico:'📅',ac:'var(--blue)',title:`${nND} registro${nND>1?'s':''} sin fecha`,sub:`Sin fecha de ingreso. Completar en el sistema.`});
-  if(!alerts.length) alerts.push({ico:'✅',ac:'var(--green)',title:'Todo en orden',sub:'No se detectaron alertas en el stock actual del predio.'});
-
-  ge_stk('stk-alerts').innerHTML=alerts.map(a=>`
-    <div class="acard" style="--ac:${a.ac}">
-      <div class="aiw" style="--ac:${a.ac}">${a.ico}</div>
-      <div><div class="atitle">${a.title}</div><div class="asub">${a.sub}</div></div>
-    </div>`).join('');
-}
-
 /* ══════════════════════════════════════════════════
    HEATMAP DIQUES
 ══════════════════════════════════════════════════ */
@@ -5062,8 +4759,8 @@ function stkRenderHeatmap(){
    CHARTS
 ══════════════════════════════════════════════════ */
 function DC(id){if(AC[id]){AC[id].destroy();delete AC[id];}}
-function stkRenderCharts(){stkChartMarca();stkChartAging();stkChartModelos();stkChartMarcaDias();stkChartModProm();stkChartEstado();stkRenderEstadoList();}
-function stkRedrawCharts(){if(stkAll.length){stkRenderCharts();stkRenderModRankings();stkRenderHeatmap();stkRenderFactPat();}}
+function stkRenderCharts(){stkChartMarca();stkChartAging();stkChartModelos();stkChartModProm();stkRenderEstadoList();}
+function stkRedrawCharts(){if(stkAll.length){stkRenderCharts();stkRenderModRankings();stkRenderHeatmap();}}
 
 function stkChartMarca(){
   DC('marca'); const {grid,lbl}=gc();
@@ -5111,32 +4808,6 @@ function stkChartAging(){
   ST('cs-g1',g1); ST('cs-g2',g2); ST('cs-g3',g3); ST('cs-g4',g4);
 }
 
-function stkChartEstado(){
-  DC('estado'); const {lbl}=gc();
-  const order=['ARRIBADO','CON CERTIFICADO ARRIBADO','FACTURADO','PATENTADO','DISPONIBLE'];
-  const cnt={};
-  stkFiltered.forEach(r=>{const u=(r.estado||'').toUpperCase().trim();if(u)cnt[u]=(cnt[u]||0)+1;});
-  const known=order.filter(k=>cnt[k]);
-  const other=Object.keys(cnt).filter(k=>!order.includes(k));
-  const keys=[...known,...other];
-  const canvas=ge_stk('stk-c-estado');
-  if(!canvas)return;
-  if(!keys.length)return;
-  const labels=keys.map(k=>stkEstInfo(k).label);
-  const data=keys.map(k=>cnt[k]);
-  const colors=keys.map(k=>stkEstInfo(k).color);
-  const tot=stkFiltered.length;
-  AC['estado']=new Chart(canvas,{
-    type:'doughnut',
-    data:{labels,datasets:[{data,backgroundColor:colors.map(c=>c+'cc'),borderColor:colors,borderWidth:2,hoverOffset:8}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
-      plugins:{legend:{position:'bottom',labels:{color:lbl,font:{size:11},padding:14,boxWidth:11}},
-        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} uds. (${tot?(ctx.raw/tot*100).toFixed(1):0}%)`}}},
-      onClick(evt,els){if(!els.length)return;const k=keys[els[0].index];if(stkChartFilter.key==='estado'&&stkChartFilter.val===k)stkClearChartFilter();else stkSetChartFilter('estado',k,stkEstInfo(k).label);},
-      onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}
-  });
-}
-
 function stkRenderEstadoList(){
   const el=ge_stk('stk-estado-list'); if(!el)return;
   const rows=stkFiltered, total=rows.length||1;
@@ -5182,49 +4853,10 @@ function stkChartModelos(){
   });
 }
 
-function stkChartMarcaDias(){
-  DC('marcaDias'); const {grid,lbl}=gc();
-  const MAIN=['Volkswagen','Ford','Chevrolet','Audi'];
-  const brs=MAIN.filter(b=>stkFiltered.some(r=>r.marcaNorm===b));
-  const data=brs.map(b=>{const rr=stkFiltered.filter(r=>r.marcaNorm===b&&r.dias!==null);return rr.length?Math.round(rr.reduce((s,r)=>s+r.dias,0)/rr.length):0;});
-  const colors=brs.map(b=>BRAND_C[b]||'#3b82f6');
-  AC['marcaDias']=new Chart(ge_stk('stk-c-marcadias'),{
-    type:'bar',
-    data:{labels:brs,datasets:[{label:'Días promedio',data,backgroundColor:colors.map(c=>c+'cc'),borderColor:colors,borderWidth:2,borderRadius:6}]},
-    options:{responsive:true,maintainAspectRatio:false,
-      layout:{padding:{top:18}},
-      animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c2=>` ${c2.raw} días promedio`}}},
-      scales:{x:{ticks:{color:lbl},grid:{color:grid}},y:{ticks:{color:lbl},grid:{color:grid},beginAtZero:true}},
-      onClick(evt,els){if(!els.length)return;const b=brs[els[0].index];if(stkChartFilter.key==='marca'&&stkChartFilter.val===b)stkClearChartFilter();else stkSetChartFilter('marca',b);},
-      onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}
-  });
-  const crit=getCrit(), alt=getAlert();
-  ge_stk('stk-cs-marcadias').innerHTML=brs.map((b,i)=>{
-    const cls=data[i]>crit?'red':data[i]>alt?'orn':'grn';
-    return`<div class="cstat"><div class="cstat-lbl">${b}</div><div class="cstat-val ${cls}">${data[i]}d</div></div>`;
-  }).join('');
-}
-
 /* ══════════════════════════════════════════════════
    RIGHT COLUMN
 ══════════════════════════════════════════════════ */
 function stkRenderRightCol(){
-  // Top 10 oldest
-  const top5=stkFiltered.filter(r=>r.dias!==null).sort((a,b)=>b.dias-a.dias).slice(0,10);
-  ge_stk('stk-top5').innerHTML=top5.length?top5.map((r,i)=>{
-    const bc={'Volkswagen':'mb-vw','Ford':'mb-ford','Chevrolet':'mb-chev','Audi':'mb-audi'}[r.marcaNorm]||'mb-otra';
-    const rankCls=i===0?'t1':r.ageClass==='crit'?'t2':'';
-    return`<div class="rp-item">
-      <div class="rp-rank ${rankCls}">${i+1}</div>
-      <div class="rp-item-info">
-        <div class="rp-item-main">${r.vin||r.modelo||'Sin interno'} <span class="mbadge ${bc}" style="font-size:12px">${r.marcaNorm}</span></div>
-        <div class="rp-item-sub">${r.modelo||'—'}${r.color?' · '+r.color:''}</div>
-      </div>
-      <div class="rp-item-val">${r.dias}d</div>
-    </div>`;
-  }).join(''):`<div style="padding:20px;font-size:12px;color:var(--text-dim);text-align:center">Sin datos de fecha</div>`;
-
   // Top 10 Facturados/Patentados sin entregar
   const fpEstados=['FACTURADO','PATENTADO'];
   const fpTop=stkFiltered.filter(r=>fpEstados.includes((r.estado||'').toUpperCase().trim())&&r.dias!==null)
@@ -5305,24 +4937,6 @@ function stkRenderRightCol(){
       ${nFPb>0?`<div style="font-size:12px;color:var(--purple);margin-top:2px">🔒 ${nFPb} Fact./Patent. sin entregar</div>`:''}
     </div>`;
   }).join('');
-
-  // Top colors
-  if(stkCols.color){
-    const colorCnt={};
-    stkFiltered.forEach(r=>{if(r.color)colorCnt[r.color]=(colorCnt[r.color]||0)+1;});
-    const topC=Object.entries(colorCnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
-    if(topC.length){
-      ge_stk('stk-color-panel').style.display='block';
-      ge_stk('stk-color-sum').innerHTML=topC.map(([color,n])=>{
-        const pct=Math.round(n/total*100);
-        return`<div class="rp-brand-row">
-          <div class="rp-brand-top"><span style="font-size:12px;font-weight:600">${color}</span><span class="rp-brand-cnt">${n}</span></div>
-          <div class="dbw"><div class="dbf" style="width:${pct}%;background:var(--accent)"></div></div>
-          <div style="font-size:12px;color:var(--text-dim);margin-top:2px">${pct}%</div>
-        </div>`;
-      }).join('');
-    }
-  }
 }
 
 /* ══════════════════════════════════════════════════
@@ -5566,89 +5180,6 @@ function aliRenderOpHeatmap(){
 }
 
 /* ══════════════════════════════════════════════════
-   ANÁLISIS FACT/PAT · TIEMPO HASTA ENTREGA (Stock)
-══════════════════════════════════════════════════ */
-function stkRenderFactPat(){
-  const bdEl=ge_stk('stk-fp-brand-detail');
-  const canvas=ge_stk('stk-c-fpwait');
-  const statsEl=ge_stk('stk-cs-fpwait');
-  const estUp=s=>(s||'').toUpperCase().trim();
-  const fpRows=stkFiltered.filter(r=>['FACTURADO','PATENTADO'].includes(estUp(r.estado)));
-  const fpD=fpRows.filter(r=>r.dias!==null);
-  // Use fechaFact/fechaPat if available, otherwise fall back to dias (arribo)
-  const getWait=r=>{
-    const ef=r.fechaFact?stkParseDias(r.fechaFact):null;
-    const ep=r.fechaPat?stkParseDias(r.fechaPat):null;
-    if(ef!==null||ep!==null)return Math.min(...[ef,ep].filter(v=>v!==null));
-    return r.dias;
-  };
-  const waits=fpRows.map(r=>getWait(r)).filter(v=>v!==null&&v>=0);
-  const avgWait=waits.length?Math.round(waits.reduce((a,b)=>a+b,0)/waits.length):null;
-  const maxWait=waits.length?Math.max(...waits):null;
-  const gt15=waits.filter(v=>v>15).length;
-  const gt15pct=waits.length?Math.round(gt15/waits.length*100):0;
-  const crit=getCrit();
-  // Stats bar
-  if(statsEl){
-    statsEl.innerHTML=`
-      <div class="cstat"><div class="cstat-lbl">Pendientes entrega</div><div class="cstat-val" style="color:var(--blue)">${fpRows.length}</div><div class="cstat-sub">fact. + patent.</div></div>
-      <div class="cstat"><div class="cstat-lbl">Promedio espera</div><div class="cstat-val ${avgWait===null?'':avgWait>30?'red':avgWait>15?'orn':'grn'}">${avgWait!==null?avgWait+'d':'—'}</div><div class="cstat-sub">días en predio</div></div>
-      <div class="cstat"><div class="cstat-lbl">&gt; 15 días</div><div class="cstat-val ${gt15>0?'red':'grn'}">${gt15}</div><div class="cstat-sub">${gt15pct}% del total</div></div>`;
-  }
-  // Distribution chart
-  if(canvas){
-    DC('stk-c-fpwait');
-    const{grid,lbl}=gc();
-    if(!fpRows.length){
-      const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.fillStyle=lbl;ctx.font='12px Inter';ctx.textAlign='center';
-      ctx.fillText('Sin unidades Facturadas/Patentadas',canvas.width/2,canvas.height/2);
-    }else{
-      const ranges=[[0,7,'0–7d'],[8,15,'8–15d'],[16,30,'16–30d'],[31,60,'31–60d'],[61,9999,'+60d']];
-      const colors=['#22c55e','#84cc16','#f59e0b','#f97316','#ef4444'];
-      const dist=ranges.map(([mn,mx])=>waits.filter(v=>v>=mn&&v<=mx).length);
-      AC['stk-c-fpwait']=new Chart(canvas,{
-        type:'bar',
-        data:{labels:ranges.map(r=>r[2]),datasets:[{label:'Unidades',data:dist,backgroundColor:colors.map(c=>c+'cc'),borderColor:colors,borderWidth:2,borderRadius:6}]},
-        options:{responsive:true,maintainAspectRatio:false,
-          layout:{padding:{top:18}},
-          animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},
-          plugins:{legend:{display:false},tooltip:{callbacks:{label:c2=>`${c2.raw} unidades`}}},
-          scales:{x:{ticks:{color:lbl},grid:{color:grid}},y:{ticks:{color:lbl,stepSize:1},grid:{color:grid},beginAtZero:true}}}
-      });
-    }
-  }
-  // Brand breakdown
-  if(bdEl){
-    const MAIN=['Volkswagen','Ford','Chevrolet','Audi'];
-    const bData=MAIN.map(b=>{
-      const bR=fpRows.filter(r=>r.marcaNorm===b);
-      const bW=bR.map(r=>getWait(r)).filter(v=>v!==null&&v>=0);
-      const avg=bW.length?Math.round(bW.reduce((a,c)=>a+c,0)/bW.length):null;
-      return{b,count:bR.length,avg,crit2:bR.filter(r=>r.ageClass==='crit').length};
-    }).filter(d=>d.count>0).sort((a,b2)=>(b2.avg||0)-(a.avg||0));
-    const maxC=bData.length?Math.max(...bData.map(d=>d.count),1):1;
-    bdEl.innerHTML=bData.length?bData.map(d=>{
-      const bc=BRAND_C[d.b]||'var(--accent)';
-      const pct=Math.round(d.count/maxC*100);
-      const avgCls=d.avg===null?'':d.avg>crit?'var(--red)':d.avg>15?'var(--orange)':'var(--green)';
-      return`<div style="padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <span style="font-size:13px;font-weight:700;color:${bc}">${d.b}</span>
-          <span style="font-size:12px;font-weight:700;color:var(--text)">${d.count} uds</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
-          <span style="color:var(--text-dim)">Prom. espera</span>
-          <span style="font-weight:700;color:${avgCls||'var(--text-dim)'}">${d.avg!==null?d.avg+'d':'—'}</span>
-        </div>
-        <div class="dbw"><div class="dbf" style="width:${pct}%;background:${bc}"></div></div>
-        ${d.crit2>0?`<div style="margin-top:4px;font-size:12px;color:var(--red)">⚠ ${d.crit2} crítico${d.crit2>1?'s':''} · más de ${crit}d</div>`:''}
-      </div>`;
-    }).join(''):'<div style="padding:14px;text-align:center;font-size:12px;color:var(--text-dim)">Sin unidades Facturadas/Patentadas en el período</div>';
-  }
-}
-
-/* ══════════════════════════════════════════════════
    KPI TOGGLE
 ══════════════════════════════════════════════════ */
 function stkTK(id,show){const el=ge_stk(id);if(el)el.toggleAttribute('hidden-kpi',!show);}
@@ -5782,18 +5313,6 @@ function smtUpdateKPIs(){
   const critPct=total>0?((crit/total)*100).toFixed(0)+'%':'0%';
   ST('smt-k-crit',crit);ST('smt-k-crit-s',`${critPct} del stock · ≥ ${p.crit} días`);
   if(top){ST('smt-k-marca',top[0]);ST('smt-k-marca-s',`${top[1]} unidades · ${total?(top[1]/total*100).toFixed(0):0}%`);}
-  // Top 10 antigüedad
-  const top10=[...smtFiltered].filter(r=>r._dias!==null).sort((a,b)=>b._dias-a._dias).slice(0,10);
-  document.getElementById('smt-top10').innerHTML=top10.map(r=>{
-    const cls=r._dias>=p.crit?'bred':r._dias>=p.alert?'born':'bgrn';
-    return`<div class="rp-link" style="flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px">
-      <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
-        <span style="font-size:12px;font-weight:600;color:var(--text)">${r._marca} ${r._modelo.split(' ')[0]||''}</span>
-        <span class="rpill ${cls}">${r._dias}d</span>
-      </div>
-      <div style="font-size:12px;color:var(--text-dim)">${r._interno||'—'} · ${r._dominio||'sin patente'} · ${r._estado}</div>
-    </div>`;
-  }).join('')||'<div style="padding:14px;font-size:12px;color:var(--text-dim)">Sin datos de días</div>';
   // Brand summary
   const brandRows=Object.entries(mc).sort((a,b)=>b[1]-a[1]);
   document.getElementById('smt-brand-sum').innerHTML=brandRows.map(([m,cnt])=>{
@@ -5810,7 +5329,7 @@ function smtUpdateKPIs(){
   }).join('')||'<div style="padding:14px;font-size:12px;color:var(--text-dim)">Sin datos</div>';
 }
 function smtUpdateCharts(){
-  const{grid,lbl}=gc(),p=smtGetParams();
+  const{grid,lbl}=gc();
   DC('smt-c-marca');const mc2=document.getElementById('smt-c-marca');
   if(mc2){const md2={};smtFiltered.forEach(r=>{md2[r._marca]=(md2[r._marca]||0)+1;});
     const sortedM=Object.entries(md2).sort((a,b)=>b[1]-a[1]);
@@ -5820,10 +5339,6 @@ function smtUpdateCharts(){
     const stColors={'PATENTADO':'#22c55e','FACTURADO':'#3b82f6','RESERVADO':'#f59e0b','ARRIBADO':'#94a3b8','ENTREGADO':'#8b5cf6','ANULADO':'#ef4444'};
     const sortedE=Object.entries(ed).sort((a,b)=>b[1]-a[1]);
     AC['smt-c-estado']=new Chart(ec,{type:'doughnut',data:{labels:sortedE.map(([e])=>e),datasets:[{data:sortedE.map(([,v])=>v),backgroundColor:sortedE.map(([e])=>stColors[e]||'#94a3b8'),borderColor:'#ffffff00',borderWidth:1,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{display:true,position:'right',labels:{color:lbl,font:{size:10},boxWidth:10,padding:6}}},onClick(evt,els){if(!els.length)return;const e=sortedE[els[0].index]?.[0];if(!e)return;if(smtChartFilter.key==='estado'&&smtChartFilter.val===e)smtClearChartFilter();else smtSetChartFilter('estado',e);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
-  DC('smt-c-dias');const dc=document.getElementById('smt-c-dias');
-  if(dc){const withD=smtFiltered.filter(r=>r._dias!==null).sort((a,b)=>b._dias-a._dias).slice(0,40);
-    AC['smt-c-dias']=new Chart(dc,{type:'bar',data:{labels:withD.map(r=>`${r._marca.split(' ')[0]} ${r._interno||r._dominio||'?'}`),datasets:[{data:withD.map(r=>r._dias),backgroundColor:withD.map(r=>r._dias>=p.crit?'rgba(239,68,68,0.7)':r._dias>=p.alert?'rgba(245,158,11,0.7)':'rgba(34,197,94,0.7)'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} días`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxRotation:60,font:{size:9}}},y:{grid:{color:grid},ticks:{color:lbl}}}}});}
-  ST('smt-periodo-lbl',`(Top 40 de ${smtFiltered.filter(r=>r._dias!==null).length} con fecha)`);
 }
 let smtDisp=[];
 function smtSort(key,noToggle){
@@ -5959,7 +5474,7 @@ function mtApply(){
   const from=mtPD(document.getElementById('mt-dfrom').value),to=mtPD(document.getElementById('mt-dto').value);
   const baseRows=mtAll.filter(r=>{if(!r._fin)return false;if(marca&&r._marca!==marca)return false;if(op&&r._op!==op)return false;if(clrs.length&&!clrs.includes(r._clr))return false;if(from&&r._fin<from)return false;if(to&&r._fin>new Date(to.getFullYear(),to.getMonth(),to.getDate(),23,59,59))return false;return true;});
   mtFiltered=mtChartFilter.key&&mtChartFilter.val?baseRows.filter(r=>{const ck=mtChartFilter.key,cv=mtChartFilter.val;if(ck==='marca')return r._marca===cv;if(ck==='op')return r._op===cv;if(ck==='dia')return r._fin&&mtYMD(r._fin)===cv;return true;}):baseRows;
-  const cs=mtComputeSums(baseRows);mtOpSumChart=cs.opSum;mtDaySumChart=cs.daySum;
+  const cs=mtComputeSums(baseRows);mtDaySumChart=cs.daySum;
   mtBuildSum();mtUpdateKPIs();mtUpdateCharts();mtSort(mtSortKey,true);
 }
 function mtComputeSums(rows){
@@ -5972,30 +5487,22 @@ function mtComputeSums(rows){
   const daySum=Object.values(dM).sort((a,b)=>a.dia.localeCompare(b.dia));
   return{opSum,daySum};
 }
-let mtOpSumChart=[],mtDaySumChart=[];
+let mtDaySumChart=[];
 function mtBuildSum(){const{opSum,daySum}=mtComputeSums(mtFiltered);mtOpSum=opSum;mtDaySum=daySum;}
 function mtKM(val,meta,dir,fmt){const ok=dir==='>='?val>=meta:val<=meta;const w=dir==='>='?val>=meta*.75:val<=meta*1.5;const cls=ok?'bgrn':w?'born':'bred';const ic=ok?'✅':w?'⚠':'⛔';return`<span class="kbadge ${cls}">${ic} meta ${dir} ${fmt(meta)}</span>`;}
 
 function mtUpdateKPIs(){
-  const p=mtGP(),from=mtPD(document.getElementById('mt-dfrom').value),to=mtPD(document.getElementById('mt-dto').value);
+  const from=mtPD(document.getElementById('mt-dfrom').value),to=mtPD(document.getElementById('mt-dto').value);
   const hd=mtWD(from,to),cap=hd*mtCD(),capD=mtCD();
   const{unique,reingresos}=mtDedupe(mtFiltered);
   const tot=unique.length;
-  const avgDay=mtDaySum.length?mtFiltered.length/mtDaySum.length:0,ocup=capD>0?avgDay/capD:0;
-  const avgOp=(hd*p.ops)>0?mtFiltered.length/(hd*p.ops):0,rend=cap>0?tot/cap:0;
+  const rend=cap>0?tot/cap:0;
   const ts=mtFiltered.map(r=>mtDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);
   const tp=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:null;
   // Cumplimiento: sólo días hábiles (en motos no se trabaja sábado ni domingo; si alguno trae datos, no se cuenta)
   const mtHab=mtDaySum.filter(d=>!aliEsFinde(d.dia));
   const diasCumplieron=mtHab.filter(d=>d.total>=capD).length;
   const cumplimientoPct=mtHab.length>0?(diasCumplieron/mtHab.length)*100:0;
-  // Cobertura: días con actividad registrada sobre días hábiles del período (no depende de a quién se le cargó el trabajo)
-  const diasActivos=mtDaySum.length,coberturaPct=hd>0?(diasActivos/hd)*100:0;
-  // Marca predominante del período
-  const marcaCount={};mtFiltered.forEach(r=>{marcaCount[r._marca]=(marcaCount[r._marca]||0)+1;});
-  const marcaEntries=Object.entries(marcaCount).sort((a,b)=>b[1]-a[1]);
-  const marcaTop=marcaEntries[0]||null;
-  const marcaTopPct=marcaTop&&mtFiltered.length?(marcaTop[1]/mtFiltered.length*100):0;
   const pcts=mtDaySum.map(d=>+(d.total/capD*100).toFixed(1));
   const dlyTots=mtDaySum.map(d=>d.total);
   setSpark('sp-mt-total',dlyTots,'#f97316');setSpark('sp-mt-rend',pcts,'#22c55e');
@@ -6027,32 +5534,6 @@ function mtUpdateKPIs(){
   ST('mt-k-dias',cumplimientoPct.toFixed(0)+'%');
   ST('mt-k-dias-s',`${diasCumplieron} de ${mtHab.length} días hábiles cumplieron la meta`);
   document.getElementById('mt-k-dias-m').innerHTML=`<span class="kbadge ${cumplBadge}">${cumplIco} meta ≥ 80%</span>`;
-  const cobColor=coberturaPct>=80?'var(--green)':coberturaPct>=50?'var(--orange)':'var(--red)';
-  document.getElementById('mt-ck-cob').style.setProperty('--kc',cobColor);
-  ST('mt-k-cob',diasActivos);
-  ST('mt-k-cob-s',`${diasActivos} de ${hd} días hábiles (${coberturaPct.toFixed(0)}%)`);
-  if(marcaTop){ST('mt-k-marcatop',marcaTop[0]);ST('mt-k-marcatop-s',`${marcaTop[1]} unidades · ${marcaTopPct.toFixed(0)}% del período`);}
-  else{ST('mt-k-marcatop','—');ST('mt-k-marcatop-s','Sin datos');}
-  ST('mt-k-avgop',avgOp.toFixed(2));document.getElementById('mt-k-avgop-m').innerHTML=mtKM(avgOp,p.cap,'>=',v=>v.toFixed(0));
-  ST('mt-k-capd',capD.toFixed(1));ST('mt-k-capd-s',`${p.ops} op × ${p.cap} u/día · hist.: ${mtHistAvg.toFixed(1)} u/día`);
-  const al=[];
-  al.push({c:rend>=.85?'var(--green)':rend>=.65?'var(--orange)':'var(--red)',i:'🎯',t:'Rendimiento: '+(rend*100).toFixed(1)+'%',s:rend>=.85?'Excelente · meta superada (85%)':rend>=.65?'Aceptable · hay margen de mejora':'Bajo rendimiento – atención requerida'});
-  al.push({c:ocup>=.85?'var(--green)':ocup>=.65?'var(--orange)':'var(--red)',i:'📊',t:'Ocupación diaria: '+(ocup*100).toFixed(1)+'%',s:ocup>=.85?'Operación eficiente en el período':ocup>=.65?'Nivel medio – puede mejorar':'Baja ocupación diaria'});
-  if(tp!==null)al.push({c:tp<=3?'var(--green)':tp<=6?'var(--orange)':'var(--red)',i:'⏱',t:'Tiempo prom.: '+tp.toFixed(1)+' días',s:tp<=3?'Dentro del objetivo (≤ 3 días)':tp<=6?'Levemente elevado':'Tiempo excesivo – revisar proceso'});
-  else al.push({c:'var(--text-dim)',i:'⏱',t:'Tiempo promedio sin datos',s:'No hay fechas de arribo en el reporte'});
-  al.push({c:cumplimientoPct>=80?'var(--green)':cumplimientoPct>=60?'var(--orange)':'var(--red)',i:'🎯',t:'Cumplimiento: '+cumplimientoPct.toFixed(0)+'% ('+diasCumplieron+'/'+mtDaySum.length+' días)',s:cumplimientoPct>=80?'Excelente · objetivo superado':cumplimientoPct>=60?'Aceptable · hay margen de mejora':'Bajo cumplimiento – atención requerida'});
-  if(reingresos>0)al.push({c:'var(--purple)',i:'🔁',t:reingresos+' reingreso'+(reingresos!==1?'s':'')+' detectado'+(reingresos!==1?'s':''),s:'Mismo chasis cargado más de una vez · excluido del conteo de unidades'});
-  document.getElementById('mt-alerts').innerHTML=al.map(a=>`<div class="acard" style="--ac:${a.c}"><div class="aiw">${a.i}</div><div><div class="atitle">${a.t}</div><div class="asub">${a.s}</div></div></div>`).join('');
-  const weekMap={};mtDaySum.forEach(d=>{const k=mtMon(d.dia);if(!weekMap[k])weekMap[k]={total:0,days:0,from:d.dia,to:d.dia};weekMap[k].total+=d.total;weekMap[k].days++;if(d.dia>weekMap[k].to)weekMap[k].to=d.dia;});
-  const weeks=Object.entries(weekMap).sort((a,b)=>a[0].localeCompare(b[0])).slice(-4);
-  document.getElementById('mt-tend-grid').innerHTML=weeks.map(([,wd],i)=>{
-    const tc=wd.days*capD,r=tc>0?(wd.total/tc)*100:0;const prev=i>0?weeks[i-1][1]:null;
-    const pr=prev?(prev.total/(prev.days*capD)*100):null;const diff=pr!==null?r-pr:null;
-    const f=wd.from.split('-').slice(1).reverse().join('/'),t2=wd.to.split('-').slice(1).reverse().join('/');
-    const cls=r>=85?'grn':r>=65?'orn':'red';
-    const diffTxt=diff!==null?`<span class="tarr">${diff>=0?'↑':'↓'}</span>vs sem. ant.: ${diff>=0?'+':''}${diff.toFixed(1)} pp`:'Primera semana';
-    return`<div class="tcard"><div class="trange">${f} - ${t2}</div><div class="tval ${cls}">${r.toFixed(1)}%</div><div class="tdelta">${diffTxt}</div></div>`;
-  }).join('')||'<div class="tcard"><div class="trange">Sin datos</div></div>';
   // Sidebar: info de filtros activos (compartida con las otras pestañas)
   const dv=document.getElementById('mt-dfrom').value,hv=document.getElementById('mt-dto').value;
   if(dv&&hv)ST('sb-periodo',dv.split('-').reverse().join('/')+' - '+hv.split('-').reverse().join('/'));
@@ -6090,23 +5571,7 @@ function mtUpdateCharts(){
     const dBgColors=mtDaySumChart.map((d,i)=>{const baseColor=tots[i]>=capD?[34,197,94]:tots[i]>=capD*.75?[245,158,11]:[239,68,68];const alpha=isFilteredDia?(mtChartFilter.val===d.dia?.9:.2):.75;return`rgba(${baseColor.join(',')},${alpha})`;});
     AC['mt-c-daily-bars']=new Chart(db,{type:'bar',data:{labels:chartLabels,datasets:[{data:tots,backgroundColor:dBgColors,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} alistadas`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:12,maxRotation:40,font:{size:10}}},y:{grid:{color:grid},ticks:{color:lbl}}},onClick(evt,els){if(!els.length)return;const d=mtDaySumChart[els[0].index];if(!d)return;const dia=d.dia;const diaDisp=dia.split('-').slice(1).reverse().join('/');if(mtChartFilter.key==='dia'&&mtChartFilter.val===dia)mtClearChartFilter();else mtSetChartFilter('dia',dia,diaDisp);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});
   }
-  DC('mt-c-op');const opEl=document.getElementById('mt-c-op');
-  if(opEl){const opS=[...mtOpSumChart].sort((a,b)=>b.total-a.total);const opL=opS.map(o=>o.operario.split(' ').slice(0,2).join(' '));
-    const isFilteredOp=mtChartFilter.key==='op';
-    const opAlpha=(i)=>isFilteredOp?(mtChartFilter.val===opS[i].operario?.9:.2):.8;
-    AC['mt-c-op']=new Chart(opEl,{type:'bar',data:{labels:opL,datasets:[{label:'Total',data:opS.map(o=>o.total),backgroundColor:opS.map((_,i)=>`rgba(249,115,22,${opAlpha(i)})`),borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:34}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='left';cx.textBaseline='middle';ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(v==null)return;cx.fillText(v,bar.x+6,bar.y);});});cx.restore();}},plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:lbl}},y:{grid:{display:false},ticks:{color:lbl,font:{size:10}}}},onClick(evt,els){if(!els.length)return;const op=opS[els[0].index]?.operario;if(!op)return;const opShort=op.split(' ').slice(0,2).join(' ');if(mtChartFilter.key==='op'&&mtChartFilter.val===op)mtClearChartFilter();else mtSetChartFilter('op',op,opShort);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
-  DC('mt-c-marca');const mc=document.getElementById('mt-c-marca');
-  if(mc){
-    const md=MOTO_MARCAS.map(m=>mtOpSumChart.reduce((sum,o)=>sum+(o.byMarca[m]||0),0));
-    const isFilteredMarca=mtChartFilter.key==='marca';
-    const baseColors=MOTO_MARCAS.map(m=>brandColor(m));
-    const mBgColors=baseColors.map((c,i)=>{if(!isFilteredMarca)return c+'d9';return mtChartFilter.val===MOTO_MARCAS[i]?c:c+'33';});
-    AC['mt-c-marca']=new Chart(mc,{type:'doughnut',data:{labels:MOTO_MARCAS,datasets:[{data:md,backgroundColor:mBgColors,borderColor:'#ffffff00',borderWidth:1,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{color:lbl,font:{size:10},boxWidth:10,padding:6}},tooltip:{callbacks:{label:ctx=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0);return` ${ctx.raw} (${t?(ctx.raw/t*100).toFixed(1):0}%)`;}}}},onClick(evt,els){if(!els.length)return;const m=MOTO_MARCAS[els[0].index];if(mtChartFilter.key==='marca'&&mtChartFilter.val===m)mtClearChartFilter();else mtSetChartFilter('marca',m,m);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
-  DC('mt-c-oprend');const or=document.getElementById('mt-c-oprend');
-  if(or){const opS=[...mtOpSumChart].sort((a,b)=>b.total-a.total);const opL=opS.map(o=>o.operario.split(' ').slice(0,2).join(' '));
-    const isFilteredOp2=mtChartFilter.key==='op';
-    AC['mt-c-oprend']=new Chart(or,{type:'bar',data:{labels:opL,datasets:[{data:opS.map(o=>+(o.rend*100).toFixed(1)),backgroundColor:opS.map((o,i)=>{const base=o.rend>=.85?'rgba(34,197,94,':o.rend>=.65?'rgba(245,158,11,':'rgba(239,68,68,';const alpha=isFilteredOp2?(mtChartFilter.val===o.operario?.9:.2):.8;return base+alpha+')'}),borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:38}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='left';cx.textBaseline='middle';ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(v==null)return;cx.fillText(v+'%',bar.x+6,bar.y);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw}%`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,callback:v=>v+'%'},max:130},y:{grid:{display:false},ticks:{color:lbl,font:{size:10}}}},onClick(evt,els){if(!els.length)return;const op=opS[els[0].index]?.operario;if(!op)return;const opShort=op.split(' ').slice(0,2).join(' ');if(mtChartFilter.key==='op'&&mtChartFilter.val===op)mtClearChartFilter();else mtSetChartFilter('op',op,opShort);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
-  mtRenderDT();mtUpdateSB();
+  mtUpdateSB();
 }
 let mtDispOps=[];
 function mtSort(key,noToggle){
@@ -6130,13 +5595,6 @@ function mtRT(){
 }
 function mtCP(d){mtPage+=d;mtRT();}
 function mtUpdateSBfor(op){document.getElementById('mt-sb-sel').value=op;mtUpdateSB();}
-function mtRenderDT(){
-  const capD=mtCD();ST('mt-tbl2-cnt',`(${mtDaySum.length} días)`);
-  document.getElementById('mt-tbl2-body').innerHTML=mtDaySum.map(d=>{
-    const p=capD>0?d.total/capD:0;const em=p>=1?'🟢':p>=.75?'🟡':'🔴';
-    return`<tr><td style="font-weight:600">${d.dia.split('-').reverse().join('/')}</td><td style="font-weight:800;font-size:15px">${d.total}</td><td style="color:var(--text-dim)">${capD}</td><td>${em} <span class="rpill ${p>=1?'rok':p>=.75?'rmed':'rbad'}">${(p*100).toFixed(0)}%</span></td></tr>`;
-  }).join('')||'<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-dim)">Sin datos</td></tr>';
-}
 function mtUpdateSB(){
   const sel=document.getElementById('mt-sb-sel').value;
   const from=mtPD(document.getElementById('mt-dfrom').value),to=mtPD(document.getElementById('mt-dto').value);
