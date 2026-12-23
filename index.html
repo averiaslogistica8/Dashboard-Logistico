@@ -1554,6 +1554,17 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
               <div class="pagination"><span id="ali-pag-info"></span><button class="pbtn" id="ali-prev" onclick="aliCP(-1)">‹ Ant</button><button class="pbtn" id="ali-next" onclick="aliCP(1)">Sig ›</button></div>
             </div>
 
+            <!-- Unidades alistadas -->
+            <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle de Unidades Alistadas</div>
+            <div class="cc" style="margin-bottom:14px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+                <div class="ctitle" style="margin:0">Unidades alistadas <span id="ali-uni-cnt" style="font-weight:400;color:var(--text-dim)"></span></div>
+                <input type="text" id="ali-uni-q" placeholder="Buscar interno, marca, modelo, operario, fecha…" oninput="aliUniTabla(1)" aria-label="Buscar unidades alistadas" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;width:320px;max-width:100%;outline:none;">
+              </div>
+              <div class="twrap"><table><thead><tr><th>Interno</th><th>Marca</th><th>Modelo</th><th>Color</th><th>Operario</th><th>Fecha alistaje</th></tr></thead><tbody id="ali-uni-body"></tbody></table></div>
+              <div class="pagination"><span id="ali-uni-pag"></span><button class="pbtn" id="ali-uni-prev" onclick="aliUniTabla(aliUniPg-1)">‹ Ant</button><button class="pbtn" id="ali-uni-next" onclick="aliUniTabla(aliUniPg+1)">Sig ›</button></div>
+            </div>
+
             <!-- Tabla diaria -->
             <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle Diario</div>
             <div class="cc" style="margin-bottom:28px">
@@ -3071,7 +3082,7 @@ function aliApply(){
   aliFiltered=aliChartFilter.key&&aliChartFilter.val?baseRows.filter(r=>{const ck=aliChartFilter.key,cv=aliChartFilter.val;if(ck==='marca')return r._marca===cv;if(ck==='op')return r._op===cv;if(ck==='dia')return r._fin&&aliYMD(r._fin)===cv;return true;}):baseRows;
   // Chart-specific sums (from baseRows so all segments stay visible)
   const cs=aliComputeSums(baseRows);aliOpSumChart=cs.opSum;aliDaySumChart=cs.daySum;
-  aliBuildSum();aliUpdateKPIs();aliUpdateCharts();aliSort(aliSortKey,true);
+  aliBuildSum();aliUpdateKPIs();aliUpdateCharts();aliSort(aliSortKey,true);aliUniTabla(1);
 }
 function aliClear(){document.getElementById('ali-smarca').value='';document.getElementById('ali-sop').value='';aliSelClr(true);document.getElementById('ali-smes').value='';const ds=aliAll.map(r=>r._fin).filter(Boolean).sort((a,b)=>a-b);if(ds.length){document.getElementById('ali-dfrom').value=aliYMD(ds[0]);document.getElementById('ali-dto').value=aliYMD(ds[ds.length-1]);}aliChartFilter={key:null,val:null};const chip=document.getElementById('ali-chart-chip');if(chip)chip.style.display='none';aliApply();}
 let _aliClrs=[];
@@ -3323,6 +3334,20 @@ function aliRT(){
   }).join('')||'<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-dim)">Sin resultados</td></tr>';
 }
 function aliCP(d){aliPage+=d;aliRT();}
+// Unidades alistadas, una por una. Sin búsqueda: las del período y filtros de arriba. Con búsqueda: todos los alistajes cargados,
+// así un interno aparece aunque se haya alistado en otro mes. Cada palabra tiene que estar en alguna columna.
+let aliUniPg=1;
+function aliUniTabla(pg){
+  const tb=document.getElementById('ali-uni-body');if(!tb)return;
+  const ws=avrU(document.getElementById('ali-uni-q').value).split(' ').filter(Boolean);
+  const F=(ws.length?aliAll.filter(r=>{if(!r._fin)return false;const t=r._txt||(r._txt=avrU([r._id,r._marca,MA[r._marca]||'',r._modelo,r._clr,r._op,aliSaDmy(r._fin)].join(' ')));return ws.every(w=>t.includes(w));}):aliFiltered.slice()).sort((a,b)=>b._fin-a._fin);
+  const pages=Math.max(1,Math.ceil(F.length/ALI_PP));aliUniPg=Math.min(Math.max(1,pg),pages);
+  ST('ali-uni-cnt',`(${F.length.toLocaleString('es-AR')} ${ws.length?'en todos los alistajes cargados':'en el período'})`);
+  ST('ali-uni-pag',`${aliUniPg}/${pages}`);
+  document.getElementById('ali-uni-prev').disabled=aliUniPg<=1;document.getElementById('ali-uni-next').disabled=aliUniPg>=pages;
+  tb.innerHTML=F.slice((aliUniPg-1)*ALI_PP,aliUniPg*ALI_PP).map(r=>`<tr><td><strong>${avrEsc(r._id||'—')}</strong></td><td>${avrEsc(MA[r._marca]||r._marca)}</td><td>${avrEsc(r._modelo||'—')}</td><td>${avrEsc(r._clr)}</td><td>${avrEsc(r._op)}</td><td>${aliSaDmy(r._fin)}</td></tr>`).join('')
+    ||`<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">${ws.length?'Ningún alistaje coincide con la búsqueda':'Sin alistajes en el período'}</td></tr>`;
+}
 function aliRenderDT(){
   const capD=aliCD();ST('ali-tbl2-cnt',`(${aliDaySum.length} días)`);
   document.getElementById('ali-tbl2-body').innerHTML=aliDaySum.map(d=>{
