@@ -1144,10 +1144,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
           <label class="kmitem"><input type="checkbox" id="vk-rend" checked onchange="aliTK('ali-ck-rend',this.checked)">Rendimiento</label>
           <label class="kmitem"><input type="checkbox" id="vk-tiempo" checked onchange="aliTK('ali-ck-tiempo',this.checked)">Tiempo promedio</label>
           <label class="kmitem"><input type="checkbox" id="vk-dias" checked onchange="aliTK('ali-ck-dias',this.checked)">Cumplimiento obj. diario</label>
-          <label class="kmitem"><input type="checkbox" id="vk-cv" checked onchange="aliTK('ali-ck-cv',this.checked)">Balance de carga</label>
-          <label class="kmitem"><input type="checkbox" id="vk-lider" checked onchange="aliTK('ali-ck-lider',this.checked)">Operario líder</label>
-          <label class="kmitem"><input type="checkbox" id="vk-avgop" checked onchange="aliTK('ali-ck-avgop',this.checked)">Prom. op./día</label>
-          <label class="kmitem"><input type="checkbox" id="vk-capd" checked onchange="aliTK('ali-ck-capd',this.checked)">Cap. diaria</label>
           <div class="kmsep"></div>
           <div style="display:flex;gap:6px;padding:6px 14px">
             <button onclick="aliSetAllK(true)" class="kcfg-btn" style="flex:1;font-size:12px;padding:3px 8px">Todos</button>
@@ -1468,22 +1464,9 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
               </div>
             </div>
 
-            <!-- KPIs Operativos -->
-            <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>KPIs Operativos <em>Gestión diaria</em></div>
-            <div class="kgrid4">
-              <div class="kcard" id="ali-ck-cv" style="--kc:var(--green)"><div class="kcard-top"><div class="kic" style="--kc:var(--green)" id="ali-k-cv-ic">⚖️</div><div class="kinfo"><div class="klbl">Balance de Carga</div><div class="kval md" id="ali-k-cv">—</div><div class="ksub" id="ali-k-cv-s">Diferencia entre operarios</div><div id="ali-k-cv-detail" style="font-size:12px;color:var(--text-dim);margin-top:4px;line-height:1.7">—</div><div class="kmeta"><div id="ali-k-cv-m"></div></div></div></div></div>
-              <div class="kcard" id="ali-ck-lider" style="--kc:var(--green)"><div class="kcard-top"><div class="kic" style="--kc:var(--green)">🏆</div><div class="kinfo"><div class="klbl">Operario Líder</div><div class="kval leader" id="ali-k-lider">—</div><div class="ksub" id="ali-k-lider-s"></div></div></div></div>
-              <div class="kcard" id="ali-ck-avgop" style="--kc:var(--blue)"><div class="kcard-top"><div class="kic" style="--kc:var(--blue)">👥</div><div class="kinfo"><div class="klbl">Promedio por Op./Día</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval md" id="ali-k-avgop">—</div><span class="kunit" style="color:var(--blue)">autos</span></div><div class="ksub">Rendimiento promedio</div><div class="kmeta"><div id="ali-k-avgop-m"></div></div></div></div></div>
-              <div class="kcard" id="ali-ck-capd" style="--kc:var(--accent)"><div class="kcard-top"><div class="kic" style="--kc:var(--accent)">⚙️</div><div class="kinfo"><div class="klbl">Capacidad Diaria</div><div style="display:flex;align-items:baseline;gap:4px"><div class="kval md" id="ali-k-capd">—</div><span class="kunit">autos/día</span></div><div class="ksub" id="ali-k-capd-s"></div></div></div></div>
-            </div>
-
             <!-- Patentados / facturados del stock sin alistaje -->
             <div class="stitle"><span class="sdot" style="background:var(--orange)"></span>Patentados y facturados sin alistar <em id="ali-sa-cnt"></em></div>
             <div class="cc" style="margin-bottom:14px"><div id="ali-sa"></div></div>
-
-            <!-- Alertas -->
-            <div class="stitle"><span class="sdot" style="background:var(--red)"></span>Alertas Automáticas</div>
-            <div class="agrid" id="ali-alerts"></div>
 
             <!-- Charts: Rendimiento + Alistajes por día -->
             <div class="stitle"><span class="sdot" style="background:var(--green)"></span>Rendimiento Diario vs Capacidad</div>
@@ -1510,22 +1493,11 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
               </div>
             </div>
 
-            <div class="stitle"><span class="sdot" style="background:var(--text-mid)"></span>Tendencia Semanal <em>Rendimiento promedio</em></div>
-            <div class="tgrid" id="ali-tend-grid"></div>
-
             <!-- Heatmap Operario × Semana -->
             <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Mapa de Rendimiento · Operario × Semana</div>
             <div class="cc" style="margin-bottom:14px">
               <div class="ctitle">Rendimiento individual por semana <span>% vs capacidad diaria · últimas 10 semanas</span></div>
               <div id="ali-op-heatmap" style="margin-top:4px"></div>
-            </div>
-
-            <!-- Charts: Operario + Marca -->
-            <div class="stitle"><span class="sdot" style="background:var(--blue)"></span>Por Operario y Marca</div>
-            <div class="crow c3">
-              <div class="cc"><div class="ctitle">Alistajes por Operario</div><div class="ch260"><canvas id="ali-c-op"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Distribución por Marca</div><div class="ch260"><canvas id="ali-c-marca"></canvas></div></div>
-              <div class="cc"><div class="ctitle">Rendimiento vs Cap. Individual</div><div class="ch260"><canvas id="ali-c-oprend"></canvas></div></div>
             </div>
 
             <!-- Tabla operarios -->
@@ -1565,15 +1537,6 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
               <div class="pagination"><span id="ali-uni-pag"></span><button class="pbtn" id="ali-uni-prev" onclick="aliUniTabla(aliUniPg-1)">‹ Ant</button><button class="pbtn" id="ali-uni-next" onclick="aliUniTabla(aliUniPg+1)">Sig ›</button></div>
             </div>
 
-            <!-- Tabla diaria -->
-            <div class="stitle"><span class="sdot" style="background:var(--text-dim)"></span>Detalle Diario</div>
-            <div class="cc" style="margin-bottom:28px">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-                <div class="ctitle" style="margin:0">Alistajes por día <span id="ali-tbl2-cnt" style="font-weight:400;color:var(--text-dim)"></span></div>
-                <span style="font-size:12px;color:var(--text-dim)">🟢 ≥ cap &nbsp;🟡 ≥ 75% &nbsp;🔴 &lt; 75%</span>
-              </div>
-              <div class="twrap"><table><thead><tr><th>Día</th><th>VW</th><th>Ford</th><th>Chevrolet</th><th>Audi</th><th>Total</th><th>Capacidad</th><th>Rendimiento</th></tr></thead><tbody id="ali-tbl2-body"></tbody></table></div>
-            </div>
           </div>
 
           <!-- Right column Alistaje -->
@@ -3081,7 +3044,7 @@ function aliApply(){
   // Full filter (with chart-click filter) → used for KPIs / alerts / tables
   aliFiltered=aliChartFilter.key&&aliChartFilter.val?baseRows.filter(r=>{const ck=aliChartFilter.key,cv=aliChartFilter.val;if(ck==='marca')return r._marca===cv;if(ck==='op')return r._op===cv;if(ck==='dia')return r._fin&&aliYMD(r._fin)===cv;return true;}):baseRows;
   // Chart-specific sums (from baseRows so all segments stay visible)
-  const cs=aliComputeSums(baseRows);aliOpSumChart=cs.opSum;aliDaySumChart=cs.daySum;
+  const cs=aliComputeSums(baseRows);aliDaySumChart=cs.daySum;
   aliBuildSum();aliUpdateKPIs();aliUpdateCharts();aliSort(aliSortKey,true);aliUniTabla(1);
 }
 function aliClear(){document.getElementById('ali-smarca').value='';document.getElementById('ali-sop').value='';aliSelClr(true);document.getElementById('ali-smes').value='';const ds=aliAll.map(r=>r._fin).filter(Boolean).sort((a,b)=>a-b);if(ds.length){document.getElementById('ali-dfrom').value=aliYMD(ds[0]);document.getElementById('ali-dto').value=aliYMD(ds[ds.length-1]);}aliChartFilter={key:null,val:null};const chip=document.getElementById('ali-chart-chip');if(chip)chip.style.display='none';aliApply();}
@@ -3094,7 +3057,7 @@ function aliUpdClrBtn(){const t=document.querySelectorAll('#ali-clr-checks input
 function aliToggleClr(e){e.stopPropagation();const m=document.getElementById('ali-clr-menu');m.style.display=m.style.display==='none'?'block':'none';}
 document.addEventListener('click',e=>{const d=document.getElementById('ali-clr-wrap');if(d&&!d.contains(e.target))document.getElementById('ali-clr-menu').style.display='none';});
 function aliTK(id,v){const e=document.getElementById(id);if(e){if(v)e.removeAttribute('hidden-kpi');else e.setAttribute('hidden-kpi','');}}
-function aliSetAllK(v){['total','rend','tiempo','dias','cv','lider','avgop','capd'].forEach(id=>{const cb=document.getElementById('vk-'+id);if(cb)cb.checked=v;aliTK('ali-ck-'+id,v);});}
+function aliSetAllK(v){['total','rend','tiempo','dias'].forEach(id=>{const cb=document.getElementById('vk-'+id);if(cb)cb.checked=v;aliTK('ali-ck-'+id,v);});}
 function aliToggleKpiMenu(e){e.stopPropagation();document.getElementById('ali-kpi-menu').classList.toggle('open');}
 document.addEventListener('click',e=>{const m=document.getElementById('ali-kpi-menu');if(m&&!m.parentElement.contains(e.target))m.classList.remove('open');});
 // ── Movimientos KPI config ──
@@ -3112,31 +3075,21 @@ function aliComputeSums(rows){
   const daySum=Object.values(dM).sort((a,b)=>a.dia.localeCompare(b.dia));
   return{opSum,daySum};
 }
-let aliOpSumChart=[],aliDaySumChart=[];
+let aliDaySumChart=[];
 function aliBuildSum(){
   const{opSum,daySum}=aliComputeSums(aliFiltered);
   aliOpSum=opSum;aliDaySum=daySum;
 }
 function aliKM(val,meta,dir,fmt){const ok=dir==='>='?val>=meta:val<=meta;const w=dir==='>='?val>=meta*.75:val<=meta*1.5;const cls=ok?'bgrn':w?'born':'bred';const ic=ok?'✅':w?'⚠':'⛔';return`<span class="kbadge ${cls}">${ic} meta ${dir} ${fmt(meta)}</span>`;}
 function aliUpdateKPIs(){
-  const p=aliGP(),from=aliPD(document.getElementById('ali-dfrom').value),to=aliPD(document.getElementById('ali-dto').value);
+  const from=aliPD(document.getElementById('ali-dfrom').value),to=aliPD(document.getElementById('ali-dto').value);
   const hd=aliWD(from,to),cap=hd*aliCD(),tot=aliFiltered.length,capD=aliCD();
-  const avgDay=aliDaySum.length?tot/aliDaySum.length:0,ocup=capD>0?avgDay/capD:0;
-  const avgOp=(hd*p.ops)>0?tot/(hd*p.ops):0,rend=cap>0?tot/cap:0;
+  const rend=cap>0?tot/cap:0;
   const ts=aliFiltered.map(r=>aliDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);
   const tp=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:null;
   // ── Cumplimiento objetivo diario (meta = capD) ──
   const diasCumplieron=aliDaySum.filter(d=>d.total>=aliMetaDia(d.dia)).length;
   const cumplimientoPct=aliDaySum.length>0?(diasCumplieron/aliDaySum.length)*100:0;
-  // ── Balance de carga entre operarios ──
-  const tots=aliOpSum.map(o=>o.total),totalAlistados=tots.reduce((a,b)=>a+b,0);
-  const maxTot=tots.length?Math.max(...tots):0,minTot=tots.length?Math.min(...tots):0;
-  const maxPct=totalAlistados>0?(maxTot/totalAlistados)*100:0;
-  const minPct=totalAlistados>0?(minTot/totalAlistados)*100:0;
-  const balanceDiff=maxPct-minPct;
-  const maxOpObj=aliOpSum.length?aliOpSum.reduce((a,b)=>b.total>a.total?b:a):null;
-  const minOpObj=aliOpSum.length?aliOpSum.reduce((a,b)=>b.total<a.total?b:a):null;
-  const lider=aliOpSum.length?aliOpSum.reduce((a,b)=>b.total>a.total?b:a):null;
   // Sparklines
   const pcts=aliDaySum.map(d=>+(d.total/capD*100).toFixed(1));
   const dlyTots=aliDaySum.map(d=>d.total);
@@ -3185,37 +3138,6 @@ function aliUpdateKPIs(){
   ST('ali-k-dias',cumplimientoPct.toFixed(0)+'%');
   ST('ali-k-dias-s',`${diasCumplieron} de ${aliDaySum.length} días cumplieron la meta (sáb. y dom.: media meta)`);
   document.getElementById('ali-k-dias-m').innerHTML=`<span class="kbadge ${cumplBadge}">${cumplIco} meta ≥ 80%</span>`;
-  // Balance de carga
-  const balColor=balanceDiff<20?'var(--green)':balanceDiff<40?'var(--orange)':'var(--red)';
-  const balBadge=balanceDiff<20?'bgrn':balanceDiff<40?'born':'bred';
-  const balIco=balanceDiff<20?'✅':balanceDiff<40?'⚠':'⛔';
-  document.getElementById('ali-ck-cv').style.setProperty('--kc',balColor);
-  const balIcEl=document.getElementById('ali-k-cv-ic');if(balIcEl)balIcEl.style.setProperty('--kc',balColor);
-  ST('ali-k-cv',balanceDiff.toFixed(1)+'%');
-  document.getElementById('ali-k-cv-m').innerHTML=`<span class="kbadge ${balBadge}">${balIco} ${balanceDiff<20?'Bien distribuido':balanceDiff<40?'Desbalance moderado':'Desbalance crítico'}</span>`;
-  const detEl=document.getElementById('ali-k-cv-detail');
-  if(detEl)detEl.innerHTML=maxOpObj&&minOpObj?`Más cargado: <b>${maxPct.toFixed(0)}%</b><br>Menos cargado: <b>${minPct.toFixed(0)}%</b>`:'Sin datos de operarios';
-  if(lider){ST('ali-k-lider',lider.operario.split(' ').slice(0,2).join(' '));ST('ali-k-lider-s',`${lider.total} alistajes · ${(lider.rend*100).toFixed(0)}% rend.`);}
-  ST('ali-k-avgop',avgOp.toFixed(2));document.getElementById('ali-k-avgop-m').innerHTML=aliKM(avgOp,p.cap,'>=',v=>v.toFixed(0));
-  ST('ali-k-capd',capD);ST('ali-k-capd-s',`${p.ops} op × ${p.cap} u/día`);
-  const al=[];
-  al.push({c:rend>=.85?'var(--green)':rend>=.65?'var(--orange)':'var(--red)',i:'🎯',t:'Rendimiento: '+(rend*100).toFixed(1)+'%',s:rend>=.85?'Excelente · meta superada (85%)':rend>=.65?'Aceptable · hay margen de mejora':'Bajo rendimiento – atención requerida'});
-  al.push({c:ocup>=.85?'var(--green)':ocup>=.65?'var(--orange)':'var(--red)',i:'📊',t:'Ocupación diaria: '+(ocup*100).toFixed(1)+'%',s:ocup>=.85?'Operación eficiente en el período':ocup>=.65?'Nivel medio – puede mejorar':'Baja ocupación diaria'});
-  if(tp!==null)al.push({c:tp<=3?'var(--green)':tp<=6?'var(--orange)':'var(--red)',i:'⏱',t:'Tiempo prom.: '+tp.toFixed(1)+' días',s:tp<=3?'Dentro del objetivo (≤ 3 días)':tp<=6?'Levemente elevado':'Tiempo excesivo – revisar proceso'});
-  else al.push({c:'var(--text-dim)',i:'⏱',t:'Tiempo promedio sin datos',s:'No hay fechas de arribo en el reporte'});
-  al.push({c:cumplimientoPct>=80?'var(--green)':cumplimientoPct>=60?'var(--orange)':'var(--red)',i:'🎯',t:'Cumplimiento: '+cumplimientoPct.toFixed(0)+'% ('+diasCumplieron+'/'+aliDaySum.length+' días)',s:cumplimientoPct>=80?'Excelente · objetivo superado':cumplimientoPct>=60?'Aceptable · hay margen de mejora':'Bajo cumplimiento – atención requerida'});
-  al.push({c:balanceDiff<20?'var(--green)':balanceDiff<40?'var(--orange)':'var(--red)',i:'⚖️',t:'Balance de carga: '+balanceDiff.toFixed(1)+'%',s:balanceDiff<20?'Carga bien distribuida entre operarios':balanceDiff<40?'Distribución media – revisar asignación':'Desbalance importante – redistribuir carga'});
-  document.getElementById('ali-alerts').innerHTML=al.map(a=>`<div class="acard" style="--ac:${a.c}"><div class="aiw">${a.i}</div><div><div class="atitle">${a.t}</div><div class="asub">${a.s}</div></div></div>`).join('');
-  const weekMap={};aliDaySum.forEach(d=>{const k=aliMon(d.dia);if(!weekMap[k])weekMap[k]={total:0,days:0,from:d.dia,to:d.dia};weekMap[k].total+=d.total;weekMap[k].days++;if(d.dia>weekMap[k].to)weekMap[k].to=d.dia;});
-  const weeks=Object.entries(weekMap).sort((a,b)=>a[0].localeCompare(b[0])).slice(-4);
-  document.getElementById('ali-tend-grid').innerHTML=weeks.map(([,wd],i)=>{
-    const tc=wd.days*capD,r=tc>0?(wd.total/tc)*100:0;const prev=i>0?weeks[i-1][1]:null;
-    const pr=prev?(prev.total/(prev.days*capD)*100):null;const diff=pr!==null?r-pr:null;
-    const f=wd.from.split('-').slice(1).reverse().join('/'),t2=wd.to.split('-').slice(1).reverse().join('/');
-    const cls=r>=85?'grn':r>=65?'orn':'red';
-    const diffTxt=diff!==null?`<span class="tarr">${diff>=0?'↑':'↓'}</span>vs sem. ant.: ${diff>=0?'+':''}${diff.toFixed(1)} pp`:'Primera semana';
-    return`<div class="tcard"><div class="trange">${f} - ${t2}</div><div class="tval ${cls}">${r.toFixed(1)}%</div><div class="tdelta">${diffTxt}</div></div>`;
-  }).join('')||'<div class="tcard"><div class="trange">Sin datos</div></div>';
   // Update sidebar periodo info
   const dv=document.getElementById('ali-dfrom').value,hv=document.getElementById('ali-dto').value;
   if(dv&&hv)ST('sb-periodo',dv.split('-').reverse().join('/')+' - '+hv.split('-').reverse().join('/'));
@@ -3224,7 +3146,7 @@ function aliUpdateKPIs(){
 }
 function aliUpdateCharts(){
   const{grid,lbl}=gc(),capD=aliCD();
-  // Chart rendering uses aliDaySumChart/aliOpSumChart (without chart-click filter) so all bars/slices stay visible
+  // Chart rendering uses aliDaySumChart (without chart-click filter) so all bars/slices stay visible
   const chartLabels=aliDaySumChart.map(d=>{const[,m,dd]=d.dia.split('-');return`${dd}/${m}`;});
   DC('ali-c-rend-line');const re=document.getElementById('ali-c-rend-line');
   if(re){
@@ -3254,31 +3176,8 @@ function aliUpdateCharts(){
     const dBgColors=aliDaySumChart.map((d,i)=>{const mD=aliMetaDia(d.dia);const baseColor=tots[i]>=mD?[34,197,94]:tots[i]>=mD*.75?[245,158,11]:[239,68,68];const alpha=isFilteredDia?(aliChartFilter.val===d.dia?.9:.2):.75;return`rgba(${baseColor.join(',')},${alpha})`;});
     AC['ali-c-daily-bars']=new Chart(db,{type:'bar',data:{labels:chartLabels,datasets:[{data:tots,backgroundColor:dBgColors,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} alistajes`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:12,maxRotation:40,font:{size:10}}},y:{grid:{color:grid},ticks:{color:lbl}}},onClick(evt,els){if(!els.length)return;const d=aliDaySumChart[els[0].index];if(!d)return;const dia=d.dia;const diaDisp=dia.split('-').slice(1).reverse().join('/');if(aliChartFilter.key==='dia'&&aliChartFilter.val===dia)aliClearChartFilter();else aliSetChartFilter('dia',dia,diaDisp);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});
   }
-  DC('ali-c-op');const opEl=document.getElementById('ali-c-op');
-  if(opEl){const opS=[...aliOpSumChart].sort((a,b)=>b.total-a.total);const opL=opS.map(o=>o.operario.split(' ').slice(0,2).join(' '));
-    const isFilteredOp=aliChartFilter.key==='op';
-    const opAlpha=(i)=>isFilteredOp?(aliChartFilter.val===opS[i].operario?.9:.2):.8;
-    AC['ali-c-op']=new Chart(opEl,{type:'bar',data:{labels:opL,datasets:[
-      {label:'VW',data:opS.map(o=>o.vw),backgroundColor:opS.map((_,i)=>`rgba(30,58,138,${opAlpha(i)})`),stack:'s'},
-      {label:'Ford',data:opS.map(o=>o.ford),backgroundColor:opS.map((_,i)=>`rgba(59,130,246,${opAlpha(i)})`),stack:'s'},
-      {label:'Chevrolet',data:opS.map(o=>o.chev),backgroundColor:opS.map((_,i)=>`rgba(245,158,11,${opAlpha(i)})`),stack:'s'},
-      {label:'Audi',data:opS.map(o=>o.audi),backgroundColor:opS.map((_,i)=>`rgba(239,68,68,${opAlpha(i)})`),stack:'s'}
-    ]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:34}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='left';cx.textBaseline='middle';const n=ch.data.labels.length;for(let i=0;i<n;i++){let total=0,rightX=-Infinity,barY=null;ch.data.datasets.forEach((ds,di)=>{const v=ds.data[i]||0;total+=v;if(v>0){const meta=ch.getDatasetMeta(di).data[i];if(meta){if(meta.x>rightX)rightX=meta.x;barY=meta.y;}}});if(total>0&&barY!==null)cx.fillText(total,rightX+6,barY);}cx.restore();}},plugins:{legend:{display:true,labels:{color:lbl,font:{size:9},boxWidth:8,padding:4}}},scales:{x:{stacked:true,grid:{color:grid},ticks:{color:lbl}},y:{stacked:true,grid:{display:false},ticks:{color:lbl,font:{size:10}}}},onClick(evt,els){if(!els.length)return;const op=opS[els[0].index]?.operario;if(!op)return;const opShort=op.split(' ').slice(0,2).join(' ');if(aliChartFilter.key==='op'&&aliChartFilter.val===op)aliClearChartFilter();else aliSetChartFilter('op',op,opShort);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
-  DC('ali-c-marca');const mc=document.getElementById('ali-c-marca');
-  if(mc){
-    // Marca counts from chart data (unfiltered) so all slices remain visible
-    const md=MARCAS.map(m=>aliOpSumChart.reduce((sum,o)=>sum+(m==='VOLKSWAGEN'?o.vw:m==='FORD'?o.ford:m==='CHEVROLET'?o.chev:o.audi),0));
-    const isFilteredMarca=aliChartFilter.key==='marca';
-    const mBgColors=['rgba(30,58,138,','rgba(59,130,246,','rgba(245,158,11,','rgba(239,68,68,'].map((c,i)=>{const alpha=isFilteredMarca?(aliChartFilter.val===MARCAS[i]?.9:.2):.85;return c+alpha+')';});
-    const mBdColors=MARCAS.map((m,i)=>isFilteredMarca&&aliChartFilter.val===m?['#1e3a8a','#3b82f6','#f59e0b','#ef4444'][i]:'transparent');
-    const mBdWidths=MARCAS.map(m=>isFilteredMarca&&aliChartFilter.val===m?3:0);
-    AC['ali-c-marca']=new Chart(mc,{type:'doughnut',data:{labels:MARCAS.map(m=>MA[m]),datasets:[{data:md,backgroundColor:mBgColors,borderColor:mBdColors,borderWidth:mBdWidths,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{color:lbl,font:{size:10},boxWidth:10,padding:6}},tooltip:{callbacks:{label:ctx=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0);return` ${ctx.raw} (${t?(ctx.raw/t*100).toFixed(1):0}%)`;}}}},onClick(evt,els){if(!els.length)return;const m=MARCAS[els[0].index];if(aliChartFilter.key==='marca'&&aliChartFilter.val===m)aliClearChartFilter();else aliSetChartFilter('marca',m,MA[m]);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
-  DC('ali-c-oprend');const or=document.getElementById('ali-c-oprend');
-  if(or){const opS=[...aliOpSumChart].sort((a,b)=>b.total-a.total);const opL=opS.map(o=>o.operario.split(' ').slice(0,2).join(' '));
-    const isFilteredOp2=aliChartFilter.key==='op';
-    AC['ali-c-oprend']=new Chart(or,{type:'bar',data:{labels:opL,datasets:[{data:opS.map(o=>+(o.rend*100).toFixed(1)),backgroundColor:opS.map((o,i)=>{const base=o.rend>=.85?'rgba(34,197,94,':o.rend>=.65?'rgba(245,158,11,':'rgba(239,68,68,';const alpha=isFilteredOp2?(aliChartFilter.val===o.operario?.9:.2):.8;return base+alpha+')'}),borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:38}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='left';cx.textBaseline='middle';ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(v==null)return;cx.fillText(v+'%',bar.x+6,bar.y);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw}%`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,callback:v=>v+'%'},max:130},y:{grid:{display:false},ticks:{color:lbl,font:{size:10}}}},onClick(evt,els){if(!els.length)return;const op=opS[els[0].index]?.operario;if(!op)return;const opShort=op.split(' ').slice(0,2).join(' ');if(aliChartFilter.key==='op'&&aliChartFilter.val===op)aliClearChartFilter();else aliSetChartFilter('op',op,opShort);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});}
   aliUpdateCumChart();
-  aliRenderDT();aliUpdateSB();
+  aliUpdateSB();
 }
 function aliUpdateCumChart(){
   const{grid,lbl}=gc();
@@ -3347,13 +3246,6 @@ function aliUniTabla(pg){
   document.getElementById('ali-uni-prev').disabled=aliUniPg<=1;document.getElementById('ali-uni-next').disabled=aliUniPg>=pages;
   tb.innerHTML=F.slice((aliUniPg-1)*ALI_PP,aliUniPg*ALI_PP).map(r=>`<tr><td><strong>${avrEsc(r._id||'—')}</strong></td><td>${avrEsc(MA[r._marca]||r._marca)}</td><td>${avrEsc(r._modelo||'—')}</td><td>${avrEsc(r._clr)}</td><td>${avrEsc(r._op)}</td><td>${aliSaDmy(r._fin)}</td></tr>`).join('')
     ||`<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">${ws.length?'Ningún alistaje coincide con la búsqueda':'Sin alistajes en el período'}</td></tr>`;
-}
-function aliRenderDT(){
-  const capD=aliCD();ST('ali-tbl2-cnt',`(${aliDaySum.length} días)`);
-  document.getElementById('ali-tbl2-body').innerHTML=aliDaySum.map(d=>{
-    const p=capD>0?d.total/capD:0;const em=p>=1?'🟢':p>=.75?'🟡':'🔴';
-    return`<tr><td style="font-weight:600">${d.dia.split('-').reverse().join('/')}</td><td>${d.vw>0?`<span class="kbadge bvw">${d.vw}</span>`:'—'}</td><td>${d.ford>0?`<span class="kbadge bford">${d.ford}</span>`:'—'}</td><td>${d.chev>0?`<span class="kbadge bchev">${d.chev}</span>`:'—'}</td><td>${d.audi>0?`<span class="kbadge baudi">${d.audi}</span>`:'—'}</td><td style="font-weight:800;font-size:15px">${d.total}</td><td style="color:var(--text-dim)">${capD}</td><td>${em} <span class="rpill ${p>=1?'rok':p>=.75?'rmed':'rbad'}">${(p*100).toFixed(0)}%</span></td></tr>`;
-  }).join('')||'<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-dim)">Sin datos</td></tr>';
 }
 function aliUpdateSB(){
   const sel=document.getElementById('ali-sb-sel').value;
