@@ -1833,7 +1833,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
 
           <!-- Top Facturados/Patentados sin entregar -->
           <div class="rpanel" id="stk-fp-panel" style="display:none">
-            <div class="rp-hdr">🔒 Top 10 · Fact./Patent. Sin Entregar</div>
+            <div class="rp-hdr">🔒 Top 10 · Fact./Patent. Sin Entregar</div><div style="padding:8px 14px 0;font-size:12px;color:var(--text-dim)">Días desde la factura</div>
             <div id="stk-fp-top"></div>
           </div>
 
@@ -3280,7 +3280,7 @@ function movFmtDate(d){if(!d)return'—';return d.toLocaleDateString('es-AR',{da
 // ── MOV CIERRES INFORMADOS ──
 // Movimientos 0km por mes ya informados a gerencia. Estos meses quedan fijos en el gráfico mensual (vista 0km sin otros filtros)
 // aunque después se actualicen estados en el Sheet. Para cerrar un mes nuevo, agregar su número acá.
-const MOV_CIERRE_0KM={'2026-01':4778,'2026-02':3394,'2026-03':4682,'2026-04':4310,'2026-05':3928,'2026-06':4203,'2026-07':3428,'2026-08':3687,'2026-09':4778,'2026-10':4553};
+const MOV_CIERRE_0KM={'2026-01':4778,'2026-02':3394,'2026-03':4682,'2026-04':4310,'2026-05':3928,'2026-06':4203,'2026-07':3428,'2026-08':3687,'2026-09':4778,'2026-10':4553,'2026-11':3378};
 
 // ── MOV SYNTHETIC ROWS ──
 const MOV_SINT=[{motivo:'TRASLADO A LAVADERO (PRELAVADO)',dias:1},{motivo:'TRASLADO A PRE-ENTREGA (ALISTAJE)',dias:1},{motivo:'TRASLADO A DIQUE PRE-ENTREGA (GUARDADO)',dias:1}];
@@ -4586,15 +4586,15 @@ function stkRenderKPIs(){
 
   // FACTURADOS / PATENTADOS / SIN ENTREGAR
   const estUp=s=>(s||'').toUpperCase().trim();
-  const nFact=rows.filter(r=>estUp(r.estado)==='FACTURADO').length;
   const nPat =rows.filter(r=>estUp(r.estado)==='PATENTADO').length;
-  const fpRows=rows.filter(r=>['FACTURADO','PATENTADO'].includes(estUp(r.estado)));
-  const nFP=fpRows.length;
-  const nFPcrit=fpRows.filter(r=>r.ageClass==='crit').length;
+  const fpRows=rows.filter(stkEsFP);
+  const nFP=fpRows.length,nFact=nFP-nPat;
+  const nOtroEst=fpRows.filter(r=>!['FACTURADO','PATENTADO'].includes(estUp(r.estado))).length;
+  const nFPcrit=fpRows.filter(r=>stkEspera(r)>crit).length;
   const pct=n=>total?((n/total)*100).toFixed(1):0;
 
   ST('stk-k-fact',nFact);
-  ST('stk-k-fact-s',`${pct(nFact)}% del stock`);
+  ST('stk-k-fact-s',`${pct(nFact)}% del stock`+(nOtroEst?` · ${nOtroEst} con otro estado en el stock`:''));
 
   ST('stk-k-pat',nPat);
   ST('stk-k-pat-s',`${pct(nPat)}% del stock`);
@@ -4605,11 +4605,17 @@ function stkRenderKPIs(){
   if(bfp){bfp.className='kbadge '+(nFP>0?'born':'bgrn');bfp.textContent=nFP>0?'En seguimiento':'Sin pendientes';}
 
   ST('stk-k-fpcrit',nFPcrit);
-  ST('stk-k-fpcrit-s',`Más de ${crit} días sin entregar`);
+  ST('stk-k-fpcrit-s',`Más de ${crit} días desde la factura`);
   const bfpc=ge_stk('stk-b-fpcrit');
   if(bfpc){bfpc.className='kbadge '+(nFPcrit>0?'bred':'bgrn');bfpc.textContent=nFPcrit>0?`${pct(nFPcrit)}% del stock`:'Sin críticos';}
 }
 
+// Facturado o patentado: por Estado, o porque tiene Fecha Factura aunque el Estado diga otra cosa (el stock trae el último estado
+// cargado y un auto facturado antes de arribar queda en "ARRIBADO"). La Fecha Factura se borra al anular con nota de crédito.
+function stkFechaFact(r){return String(r.fechaFact||(r._raw&&r._raw['Fecha Factura'])||'').trim();}
+function stkEsFP(r){const e=(r.estado||'').toUpperCase().trim();return e==='PATENTADO'||e==='FACTURADO'||(!!stkFechaFact(r)&&e!=='DESFACTURADO');}
+// Días que lleva sin entregarse desde la Fecha Factura (null si no la tiene)
+function stkEspera(r){const f=avrPF(stkFechaFact(r));if(!f)return null;const h=new Date();h.setHours(0,0,0,0);return Math.max(0,Math.round((h-f)/864e5));}
 // Patentado en el predio sin alistaje finalizado (cruce por N° interno con la hoja de Alistaje).
 // Sin la hoja de Alistaje cargada no se marca nada.
 let _stkAliSet=null,_stkAliN=-1;
@@ -4858,23 +4864,23 @@ function stkChartModelos(){
 ══════════════════════════════════════════════════ */
 function stkRenderRightCol(){
   // Top 10 Facturados/Patentados sin entregar
-  const fpEstados=['FACTURADO','PATENTADO'];
-  const fpTop=stkFiltered.filter(r=>fpEstados.includes((r.estado||'').toUpperCase().trim())&&r.dias!==null)
-    .sort((a,b)=>b.dias-a.dias).slice(0,10);
+  const crit=getCrit();
+  const fpTop=stkFiltered.filter(stkEsFP).map(r=>({r,esp:stkEspera(r)})).filter(x=>x.esp!==null)
+    .sort((a,b)=>b.esp-a.esp).slice(0,10);
   const fpPanel=ge_stk('stk-fp-panel');
   if(fpPanel) fpPanel.style.display=fpTop.length?'block':'none';
   if(fpTop.length){
-    ge_stk('stk-fp-top').innerHTML=fpTop.map((r,i)=>{
+    ge_stk('stk-fp-top').innerHTML=fpTop.map(({r,esp},i)=>{
       const bc={'Volkswagen':'mb-vw','Ford':'mb-ford','Chevrolet':'mb-chev','Audi':'mb-audi'}[r.marcaNorm]||'mb-otra';
-      const info=stkEstInfo(r.estado);
-      const rankCls=i===0?'t1':r.ageClass==='crit'?'t2':'';
+      const info=stkEstInfo((r.estado||'').toUpperCase().trim()==='PATENTADO'?'PATENTADO':'FACTURADO');
+      const rankCls=i===0?'t1':esp>crit?'t2':'';
       return`<div class="rp-item">
         <div class="rp-rank ${rankCls}">${i+1}</div>
         <div class="rp-item-info">
           <div class="rp-item-main">${r.vin||r.modelo||'Sin interno'} <span class="mbadge ${bc}" style="font-size:12px">${r.marcaNorm}</span></div>
           <div class="rp-item-sub"><span class="mbadge ${info.cls}" style="font-size:12px">${info.label}</span>${r.modelo?' · '+r.modelo:''}</div>
         </div>
-        <div class="rp-item-val">${r.dias}d</div>
+        <div class="rp-item-val">${esp}d</div>
       </div>`;
     }).join('');
   }
@@ -4921,9 +4927,8 @@ function stkRenderRightCol(){
     const rr=stkFiltered.filter(r=>r.marcaNorm===b&&r.dias!==null);
     const avg=rr.length?Math.round(rr.reduce((s,r)=>s+r.dias,0)/rr.length):null;
     // facturados/patentados for brand
-    const fpEst=['FACTURADO','PATENTADO'];
     const brandRows=b==='Otra'?stkFiltered.filter(r=>!MAIN.includes(r.marcaNorm)):stkFiltered.filter(r=>r.marcaNorm===b);
-    const nFPb=brandRows.filter(r=>fpEst.includes((r.estado||'').toUpperCase().trim())).length;
+    const nFPb=brandRows.filter(stkEsFP).length;
     return`<div class="rp-brand-row">
       <div class="rp-brand-top">
         <span class="rp-brand-name" style="color:${c}">${b}</span>
@@ -5723,8 +5728,7 @@ function rdStock(ymd){
   if(live){
     const total=live.length,cap=getCap(),crit=getCrit();
     const nCrit=live.filter(r=>r.ageClass==='crit').length,nWarn=live.filter(r=>r.ageClass==='warn').length;
-    const estUp=s=>(s||'').toUpperCase().trim();
-    const nFP=live.filter(r=>['FACTURADO','PATENTADO'].includes(estUp(r.estado))).length;
+    const nFP=live.filter(stkEsFP).length;
     out.liveTotal=total;out.cap=cap;out.crit=crit;out.ocup=cap?(total/cap*100):0;out.nCrit=nCrit;out.nWarn=nWarn;out.nFP=nFP;
     if(!histEntry){
       out.total=total;
@@ -6152,7 +6156,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const st = { total: hv ? hv[1] : live.length, corte: hv ? hv[0] : null, serie: h.slice(-14).map(x => x[1]), live: null };
       if (live) {
         const cap = getCap(), crit = getCrit(), nCrit = live.filter(r => r.ageClass === 'crit').length;
-        const nFP = live.filter(r => ['FACTURADO', 'PATENTADO'].includes((r.estado || '').toUpperCase().trim())).length;
+        const nFP = live.filter(stkEsFP).length;
         st.live = { n: live.length, cap, crit, nCrit, nFP, ocup: cap ? Math.round(live.length / cap * 100) : null };
         if (nCrit > 0) alerts.push(['#ef4444', `${fmt(nCrit)} unidad${nCrit === 1 ? '' : 'es'} con más de ${crit} días en el predio.`]);
         if (cap && live.length / cap >= 0.9) alerts.push(['#f59e0b', `Ocupación del predio al ${Math.round(live.length / cap * 100)}% de la capacidad.`]);
