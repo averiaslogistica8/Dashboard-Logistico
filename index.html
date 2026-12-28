@@ -6105,15 +6105,16 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     // ── ALISTAJE (por fecha de fin _fin)
     if (typeof aliAll !== 'undefined' && aliAll.length) {
       const by = {}; aliAll.forEach(r => { if (r._fin) { const k = ymdOf(r._fin); by[k] = (by[k] || 0) + 1; } });
-      const day = by[ymd] || 0;
+      // La tarjeta muestra el último día con alistajes hasta el cierre: en feriados o días sin actividad no queda en 0
+      const ultDia = Object.keys(by).filter(k => k <= ymd).sort().pop() || ymd, day = by[ultDia] || 0;
       const md = Object.keys(by).filter(k => k.startsWith(mes) && k <= ymd), tot = md.reduce((s, k) => s + by[k], 0), avg = md.length ? tot / md.length : 0;
       const pm = Object.keys(by).filter(k => k.startsWith(prevM)).reduce((s, k) => s + by[k], 0);
       // Cumplimiento: mismo criterio que el módulo Alistaje (meta del día = aliMetaDia; días hábiles del mes con aliWD: feriados no cuentan, 24 y 31/12 medio día)
       const cd = (typeof aliCD === 'function') ? aliCD() : 0, gp = (typeof aliGP === 'function') ? aliGP() : null;
       const hd = (typeof aliWD === 'function') ? aliWD(parseYmd(mes + '-01'), parseYmd(ymd)) : 0, capMes = cd * hd;
-      out.ali = { by, day, tot, avg, pm, nDias: md.length, serie: days.map(k => by[k] || 0),
-        cd, cdDia: (typeof aliMetaDia === 'function') ? aliMetaDia(ymd) : cd, ops: gp && gp.ops, capOp: gp && gp.cap, hd, capMes, cumplDia: ((typeof aliMetaDia === 'function') ? aliMetaDia(ymd) : cd) ? day / ((typeof aliMetaDia === 'function') ? aliMetaDia(ymd) : cd) : null, cumplMes: capMes ? tot / capMes : null };
-      if (md.length >= 5 && day < avg * 0.75) alerts.push(['#f59e0b', `Alistaje del día (${day}) un ${Math.round((1 - day / avg) * 100)}% por debajo del promedio del mes (${avg.toFixed(1)}).`]);
+      out.ali = { by, day, ultDia, tot, avg, pm, nDias: md.length, serie: lastWeekdays(ultDia, 14).map(k => by[k] || 0),
+        cd, cdDia: (typeof aliMetaDia === 'function') ? aliMetaDia(ultDia) : cd, ops: gp && gp.ops, capOp: gp && gp.cap, hd, capMes, cumplDia: ((typeof aliMetaDia === 'function') ? aliMetaDia(ultDia) : cd) ? day / ((typeof aliMetaDia === 'function') ? aliMetaDia(ultDia) : cd) : null, cumplMes: capMes ? tot / capMes : null };
+      if (md.length >= 5 && day < avg * 0.75) alerts.push(['#f59e0b', `Alistaje del ${dmy(ultDia).slice(0, 5)} (${day}) un ${Math.round((1 - day / avg) * 100)}% por debajo del promedio del mes (${avg.toFixed(1)}).`]);
     }
 
     // ── AVERÍAS (reparadas = con Tipo de Cierre, por Fecha Ultimo Estado)
@@ -6309,7 +6310,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       // Cumplimiento = unidades ÷ capacidad vigente (dotación × capacidad por operario, carga manual del módulo). Sin capacidad cargada, sólo unidades.
       const bar = (lbl, v, a, b) => `<div class="ex-mrow"><span>${lbl}</span><div class="ex-bar" role="img" aria-label="${lbl}: ${pct(v)} (${fmt(a)} de ${fmt(b)})"><i style="width:${Math.min(100, Math.round(v * 100))}%"></i></div><b>${pct(v)}</b><small>${fmt(a)}/${fmt(b)}</small></div>`;
       const note = A.cd ? `<div class="ex-meter"><div class="ex-mt">Cumplimiento de capacidad</div>${A.cdDia ? bar('Día', A.cumplDia, A.day, A.cdDia) : ''}${bar('Mes', A.cumplMes, A.tot, A.capMes)}</div>Dotación vigente ${A.ops} op × ${A.capOp} · ${fmtDias(A.hd)} día${A.hd === 1 ? '' : 's'} hábil${A.hd === 1 ? '' : 'es'} del mes, sin contar feriados y con el 24 y 31/12 como media jornada (igual que el módulo).` : '';
-      cards.push(card('#22c55e', '🚗', 'Alistaje', fmt(A.day), 'autos alistados en el día', chip(A.day, A.avg), spark(A.serie),
+      cards.push(card('#22c55e', '🚗', 'Alistaje', A.day ? fmt(A.day) : '—', 'autos alistados el ' + dmy(A.ultDia).slice(0, 5) + (A.ultDia === ymd ? '' : ' · último día con alistajes'), A.avg ? chip(A.day, A.avg) : '', spark(A.serie),
         [[fmt(A.tot), 'en el mes'], [A.avg.toFixed(1), 'prom/día'], [fmt(A.pm), 'mes anterior']], 'ali', note));
     } else cards.push(card('#22c55e', '🚗', 'Alistaje', '—', 'sin datos cargados', '', '', [], 'ali'));
 
