@@ -6394,8 +6394,17 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
     D = D || exData();
     const ymd = D.ymd, unidad = EVO[ind][2];
     if (ind === 'stk') {
-      const h = (typeof histRows !== 'undefined' && histRows.length) ? histRows.filter(r => r.date).map(r => [ymdOf(r.date), r.total]).sort().filter(x => x[0] <= ymd).slice(-24) : [];
-      if (!h.length) return null;
+      const hAll = (typeof histRows !== 'undefined' && histRows.length) ? histRows.filter(r => r.date).map(r => [ymdOf(r.date), r.total]).sort().filter(x => x[0] <= ymd) : [];
+      if (!hAll.length) return null;
+      if (modo === 'mes') {
+        // Stock es una foto: por mes se toma el último corte del mes (el cierre). Meses sin cortes no se dibujan.
+        const ult = {}; hAll.forEach(x => { ult[x[0].slice(0, 7)] = x; });
+        const ms = mesesAtras(D.mes, 12).filter(m => ult[m]);
+        if (!ms.length) return null;
+        return { tipo: 'linea', unidad, rot: 'Stock 0km en predio · último corte de cada mes · últimos 12 meses (el mes en curso, último corte hasta la fecha elegida)',
+          pts: ms.map(m => ({ k: m, label: MES_C[+m.slice(5) - 1] + ' ' + m.slice(2, 4), tl: MES_C[+m.slice(5) - 1] + ' ' + m.slice(0, 4) + ' · corte ' + dmy(ult[m][0]), v: ult[m][1], parcial: m === D.mes, sel: m === ms[ms.length - 1] })) };
+      }
+      const h = hAll.slice(-24);
       return { tipo: 'linea', unidad, rot: 'Stock 0km en predio · cortes del historial · la fecha es la de subida del archivo, no necesariamente la del cierre real · últimos 24 cortes',
         pts: h.map((x, i) => ({ k: x[0], label: dmy(x[0]).slice(0, 5), tl: dmy(x[0]), v: x[1], sel: i === h.length - 1 })) };
     }
@@ -6430,7 +6439,6 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   window.exEvoRender = function (D) {
     const el = $('ex-evo'); if (!el) return;
     D = D || exData();
-    if (evo.ind === 'stk') evo.modo = 'dia';
     const S = evo.S = exSerie(evo.ind, evo.modo, D), col = EVO[evo.ind][0];
     const seg = (items, cur, fn) => items.map(([k, l, dis]) => `<button type="button" class="ex-segb${k === cur ? ' on' : ''}" aria-pressed="${k === cur}"${dis ? ' disabled title="Stock sólo tiene cortes puntuales"' : ''} onclick="${fn}('${k}')">${l}</button>`).join('');
     let body = '<div class="ex-evo-empty">Sin datos cargados para esta serie.</div>';
@@ -6456,7 +6464,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       body = `<div class="ex-evo-sub">${esc(S.rot)}</div><div class="ex-plot"><svg class="ex-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(EVO[evo.ind][1] + ': ' + S.rot)}" onpointermove="exEvoTip(event)" onpointerleave="exEvoTip(null)">${grid}${marks}${pv}${xl}${hits}</svg><div class="ex-tip" id="ex-tip" role="status"></div></div>${tabla}`;
     }
     el.innerHTML = `<div class="ex-evo-h"><h3>Evolución</h3><div class="ex-seg" role="group" aria-label="Indicador">${seg([['ali', 'Alistaje'], ['avr', 'Averías'], ['mov', 'Movimientos'], ['stk', 'Stock']], evo.ind, 'exEvoSet')}</div>
-      <div class="ex-seg" role="group" aria-label="Período">${seg([['dia', 'Diaria'], ['mes', 'Mensual', evo.ind === 'stk']], evo.modo, 'exEvoModo')}</div></div>${body}`;
+      <div class="ex-seg" role="group" aria-label="Período">${seg([['dia', 'Diaria'], ['mes', 'Mensual']], evo.modo, 'exEvoModo')}</div></div>${body}`;
   };
   // Matriz por marca (exMarca): stock y críticas son la foto actual; alistajes y averías reparadas, día/mes hasta la fecha elegida.
   window.exMxRender = function (MK) {
