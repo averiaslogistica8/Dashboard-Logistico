@@ -2799,7 +2799,14 @@ function aliGP(){return{ops:parseFloat(document.getElementById('ali-ops').value)
 function aliCD(){const p=aliGP();return p.ops*p.cap;}
 // Meta de un día para el cumplimiento: sábado y domingo se trabaja media jornada, así que la meta es la mitad. ymd = 'AAAA-MM-DD'.
 function aliEsFinde(ymd){const[y,m,d]=String(ymd).split('-').map(Number);const w=new Date(y,m-1,d).getDay();return w===0||w===6;}
-function aliMetaDia(ymd){const[y,m,d]=String(ymd).split('-').map(Number);const w=new Date(y,m-1,d).getDay();return(w===0||w===6)?aliCD()/2:aliCD();}
+// Feriados nacionales y medias jornadas (24 y 31/12): la lista vive en js/calendario.js
+function diaFeriado(ymd){return typeof esFeriado==='function'&&esFeriado(String(ymd));}
+function diaMediaJornada(ymd){return typeof esMediaJornada==='function'&&esMediaJornada(String(ymd));}
+// Peso de un día de semana en la meta: feriado 0, media jornada ½, resto 1
+function diaPeso(ymd){return diaFeriado(ymd)?0:diaMediaJornada(ymd)?.5:1;}
+function fmtDias(n){return Number(n).toLocaleString('es-AR',{maximumFractionDigits:1});}
+// Meta diaria de alistaje: feriado 0 · fin de semana o media jornada ½ · resto completa
+function aliMetaDia(ymd){if(diaFeriado(ymd))return 0;return(aliEsFinde(ymd)||diaMediaJornada(ymd))?aliCD()/2:aliCD();}
 function aliRecalc(){if(aliFiltered.length){aliUpdateKPIs();aliUpdateCharts();}}
 document.getElementById('ali-fi').addEventListener('change',function(e){
   const f=e.target.files[0];if(!f)return;ST('fn-ali',f.name);document.getElementById('fd-ali').classList.add('on');
@@ -2816,7 +2823,7 @@ function aliYMD(d){if(!d)return'';return`${d.getFullYear()}-${String(d.getMonth(
 function aliYM(d){if(!d)return'';return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}
 function aliFM(ym){if(!ym)return'';const[y,m]=ym.split('-');return`${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][+m-1]} ${y}`;}
 function aliDB(a,b){if(!a||!b)return null;return(b-a)/86400000;}
-function aliWD(from,to){if(!from||!to)return 22;let n=0,d=new Date(from);while(d<=to){if(d.getDay()!==0&&d.getDay()!==6)n++;d.setDate(d.getDate()+1);}return n||22;}
+function aliWD(from,to){if(!from||!to)return 22;let n=0,d=new Date(from);while(d<=to){if(d.getDay()!==0&&d.getDay()!==6)n+=diaPeso(aliYMD(d));d.setDate(d.getDate()+1);}return n||22;}
 // Período anterior "adaptativo": el bloque de días calendario inmediatamente anterior,
 // de igual longitud que el rango filtrado actualmente (ali-dfrom/ali-dto). Así, si el usuario
 // filtra un mes, la comparación es contra el mes anterior; si filtra 10 días, contra los 10 días previos.
@@ -2927,8 +2934,10 @@ function aliUpdateKPIs(){
   const ts=aliFiltered.map(r=>aliDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);
   const tp=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:null;
   // ── Cumplimiento objetivo diario (meta = capD) ──
-  const diasCumplieron=aliDaySum.filter(d=>d.total>=aliMetaDia(d.dia)).length;
-  const cumplimientoPct=aliDaySum.length>0?(diasCumplieron/aliDaySum.length)*100:0;
+  // Los feriados no tienen meta: si se trabajó, suma unidades pero no entra en el cumplimiento
+  const aliDiasMeta=aliDaySum.filter(d=>!diaFeriado(d.dia));
+  const diasCumplieron=aliDiasMeta.filter(d=>d.total>=aliMetaDia(d.dia)).length;
+  const cumplimientoPct=aliDiasMeta.length>0?(diasCumplieron/aliDiasMeta.length)*100:0;
   // Sparklines
   const pcts=aliDaySum.map(d=>+(d.total/capD*100).toFixed(1));
   const dlyTots=aliDaySum.map(d=>d.total);
@@ -2942,8 +2951,9 @@ function aliUpdateKPIs(){
     const prevHD=aliWD(prevPeriod.prevFrom,prevPeriod.prevTo);const prevCap=prevHD*aliCD();
     prevRendM=prevCap>0?prevTotM/prevCap:0;
     prevTpM=prevPeriod.prevTs.length?prevPeriod.prevTs.reduce((a,b)=>a+b,0)/prevPeriod.prevTs.length:null;
-    const prevDCount=prevPeriod.prevDaysSorted.length;
-    const prevCumplCount=prevPeriod.prevDaysSorted.filter(k=>prevPeriod.prevDM[k]>=aliMetaDia(k)).length;
+    const prevDiasMeta=prevPeriod.prevDaysSorted.filter(k=>!diaFeriado(k));
+    const prevDCount=prevDiasMeta.length;
+    const prevCumplCount=prevDiasMeta.filter(k=>prevPeriod.prevDM[k]>=aliMetaDia(k)).length;
     prevDiasM=prevDCount>0?prevCumplCount/prevDCount*100:null;
     // Total del período anterior recortado al mismo Nº de días CON ACTIVIDAD que llevamos en el período actual
     // (ej: si hoy es el día 10 con actividad, comparamos contra los primeros 10 días con actividad del período anterior)
@@ -2957,7 +2967,7 @@ function aliUpdateKPIs(){
   // Etiqueta dinámica: aclara contra qué se está comparando
   {const lblEl=document.getElementById('sp-ali-total-label');if(lblEl){lblEl.textContent=activeDaysCur>0&&prevTotMSame!==null?` vs día ${prevActiveDaysUsed} c/act. (período ant.)`:' vs período anterior';}}
   // Dias KPI sparkline: running total of days with ≥ cap
-  const runCumpl=aliDaySum.map((d,i)=>{const sl=aliDaySum.slice(0,i+1);return Math.round(sl.filter(x=>x.total>=aliMetaDia(x.dia)).length/sl.length*100);});
+  const runCumpl=aliDiasMeta.map((d,i)=>{const sl=aliDiasMeta.slice(0,i+1);return Math.round(sl.filter(x=>x.total>=aliMetaDia(x.dia)).length/sl.length*100);});
   setSpark('sp-ali-dias',runCumpl,'#3b82f6');const trD=momTrendAbsPp(cumplimientoPct,prevDiasM);const elD=document.getElementById('sp-ali-dias-t');if(elD){elD.textContent=trD.txt;elD.className=trD.cls;}
   // Tiempo sparkline: compare vs previous month
   // Sparkline tiempo: promedio diario de días de alistaje
@@ -2965,7 +2975,7 @@ function aliUpdateKPIs(){
   const dTpVals=aliDaySum.map(d=>{const a=dTpMap[d.dia];return a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}).filter(v=>v!==null);
   if(dTpVals.length>=2)setSpark('sp-ali-tiempo',dTpVals,'#f59e0b');
   const tiempoTr=tp!==null?momTrend(tp,prevTpM):{txt:'Sin datos',cls:'trend-nt'};const elT=document.getElementById('sp-ali-tiempo-t');if(elT){elT.textContent=tiempoTr.txt;elT.className=tiempoTr.cls;}
-  ST('ali-k-total',tot.toLocaleString('es-AR'));ST('ali-k-total-s',`${hd} días hábiles · ${aliDaySum.length} con actividad`);
+  ST('ali-k-total',tot.toLocaleString('es-AR'));ST('ali-k-total-s',`${fmtDias(hd)} días hábiles · ${aliDaySum.length} con actividad`);
   ST('ali-k-rend',(rend*100).toFixed(1)+'%');document.getElementById('ali-k-rend-m').innerHTML=aliKM(rend,.85,'>=',v=>(v*100).toFixed(0)+'%');
   const rf=document.getElementById('ali-rend-fill');rf.style.width=Math.min(rend*100,100)+'%';rf.style.background=rend>=.85?'var(--green)':rend>=.65?'var(--orange)':'var(--red)';
   ST('ali-k-tiempo',tp!==null?tp.toFixed(1):'—');document.getElementById('ali-k-tiempo-m').innerHTML=tp!==null?aliKM(tp,3,'<=',v=>v.toFixed(0)+' d'):'<span class="kbadge">sin datos</span>';
@@ -2975,7 +2985,7 @@ function aliUpdateKPIs(){
   const cumplIco=cumplimientoPct>=80?'✅':cumplimientoPct>=60?'⚠':'⛔';
   document.getElementById('ali-ck-dias').style.setProperty('--kc',cumplColor);
   ST('ali-k-dias',cumplimientoPct.toFixed(0)+'%');
-  ST('ali-k-dias-s',`${diasCumplieron} de ${aliDaySum.length} días cumplieron la meta (sáb. y dom.: media meta)`);
+  ST('ali-k-dias-s',`${diasCumplieron} de ${aliDiasMeta.length} días cumplieron la meta (sáb., dom., 24 y 31/12: media meta · feriados sin meta)`);
   document.getElementById('ali-k-dias-m').innerHTML=`<span class="kbadge ${cumplBadge}">${cumplIco} meta ≥ 80%</span>`;
   // Update sidebar periodo info
   const dv=document.getElementById('ali-dfrom').value,hv=document.getElementById('ali-dto').value;
@@ -3265,7 +3275,7 @@ let movFilterTipo='todos',movSelDate=null,movSelMotivo=null,movSelDest=null;
 let movLastChartRows=[];
 
 // ── MOV FERIADOS ──
-const MOV_FERIADOS=new Set(['2024-01-01','2024-02-12','2024-02-13','2024-03-24','2024-03-28','2024-03-29','2024-04-02','2024-05-01','2024-05-25','2024-06-17','2024-06-20','2024-07-09','2024-08-17','2024-10-12','2024-11-18','2024-11-20','2024-12-08','2024-12-25','2025-01-01','2025-03-03','2025-03-04','2025-03-24','2025-04-02','2025-04-17','2025-04-18','2025-05-01','2025-05-25','2025-06-16','2025-06-20','2025-07-09','2025-08-16','2025-10-12','2025-11-20','2025-11-24','2025-12-08','2025-12-25','2026-01-01','2026-02-16','2026-02-17','2026-03-23','2026-03-24','2026-04-02','2026-04-03','2026-05-01','2026-05-25','2026-06-15','2026-06-20','2026-07-09','2026-08-15','2026-10-10','2026-10-12','2026-11-20','2026-12-07','2026-12-08','2026-12-25','2027-01-01','2027-03-08','2027-03-09','2027-03-24','2027-04-01','2027-04-02','2027-05-01','2027-05-24','2027-05-25','2027-06-21','2027-07-09','2027-08-16','2027-10-11','2027-10-12','2027-11-20','2027-12-08','2027-12-25']);
+const MOV_FERIADOS=new Set(['2024-01-01','2024-02-12','2024-02-13','2024-03-24','2024-03-28','2024-03-29','2024-04-02','2024-05-01','2024-05-25','2024-06-17','2024-06-20','2024-07-09','2024-08-17','2024-10-12','2024-11-18','2024-11-20','2024-12-08','2024-12-25','2025-01-01','2025-03-03','2025-03-04','2025-03-24','2025-04-02','2025-04-17','2025-04-18','2025-05-01','2025-05-25','2025-06-16','2025-06-20','2025-07-09','2025-08-16','2025-10-12','2025-11-20','2025-11-24','2025-12-08','2025-12-25','2026-01-01','2026-02-16','2026-02-17','2026-03-23','2026-03-24','2026-04-02','2026-04-03','2026-05-01','2026-05-25','2026-06-15','2026-06-20','2026-07-09','2026-07-10','2026-08-17','2026-10-12','2026-11-23','2026-12-07','2026-12-08','2026-12-25','2027-01-01','2027-03-08','2027-03-09','2027-03-24','2027-04-01','2027-04-02','2027-05-01','2027-05-24','2027-05-25','2027-06-21','2027-07-09','2027-08-16','2027-10-11','2027-10-12','2027-11-20','2027-12-08','2027-12-25']);
 function movIsHoliday(d){return MOV_FERIADOS.has(movToDate(d));}
 function movNonWorking(d){const w=d.getDay();return w===0||w===6||movIsHoliday(d);}
 function movNextBD(date,n=1){let d=new Date(date),a=0;while(a<n){d.setDate(d.getDate()+1);if(!movNonWorking(d))a++;}return d;}
@@ -5422,7 +5432,9 @@ function mtYMD(d){if(!d)return'';return`${d.getFullYear()}-${String(d.getMonth()
 function mtYM(d){if(!d)return'';return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}
 function mtFM(ym){if(!ym)return'';const[y,m]=ym.split('-');return`${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][+m-1]} ${y}`;}
 function mtDB(a,b){if(!a||!b)return null;return(b-a)/86400000;}
-function mtWD(from,to){if(!from||!to)return 22;let n=0,d=new Date(from);while(d<=to){if(d.getDay()!==0&&d.getDay()!==6)n++;d.setDate(d.getDate()+1);}return n||22;}
+function mtWD(from,to){if(!from||!to)return 22;let n=0,d=new Date(from);while(d<=to){if(d.getDay()!==0&&d.getDay()!==6)n+=diaPeso(mtYMD(d));d.setDate(d.getDate()+1);}return n||22;}
+// Meta diaria de motos: media meta el 24 y 31/12 (feriados y fines de semana no tienen meta)
+function mtMetaDia(ymd){return mtCD()*diaPeso(ymd);}
 function mtMon(dateStr){const s=typeof dateStr==='string'?dateStr:mtYMD(dateStr);const[y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);const day=dt.getDay()||7;dt.setDate(dt.getDate()-day+1);return mtYMD(dt);}
 
 function mtProcess(raw){
@@ -5504,9 +5516,9 @@ function mtUpdateKPIs(){
   const rend=cap>0?tot/cap:0;
   const ts=mtFiltered.map(r=>mtDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);
   const tp=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:null;
-  // Cumplimiento: sólo días hábiles (en motos no se trabaja sábado ni domingo; si alguno trae datos, no se cuenta)
-  const mtHab=mtDaySum.filter(d=>!aliEsFinde(d.dia));
-  const diasCumplieron=mtHab.filter(d=>d.total>=capD).length;
+  // Cumplimiento: sólo días hábiles (en motos no se trabaja sábado, domingo ni feriados; si alguno trae datos, no se cuenta)
+  const mtHab=mtDaySum.filter(d=>!aliEsFinde(d.dia)&&!diaFeriado(d.dia));
+  const diasCumplieron=mtHab.filter(d=>d.total>=mtMetaDia(d.dia)).length;
   const cumplimientoPct=mtHab.length>0?(diasCumplieron/mtHab.length)*100:0;
   const pcts=mtDaySum.map(d=>+(d.total/capD*100).toFixed(1));
   const dlyTots=mtDaySum.map(d=>d.total);
@@ -5517,18 +5529,18 @@ function mtUpdateKPIs(){
     const marca2=document.getElementById('mt-smarca').value,op2=document.getElementById('mt-sop').value;
     const clrs2=[...document.querySelectorAll('#mt-clr-checks input:checked')].map(i=>i.value);
     const prevData=mtAll.filter(r=>{if(!r._fin)return false;if(marca2&&r._marca!==marca2)return false;if(op2&&r._op!==op2)return false;if(clrs2.length&&!clrs2.includes(r._clr))return false;return r._fin>=prevStart&&r._fin<=new Date(prevEnd.getFullYear(),prevEnd.getMonth(),prevEnd.getDate(),23,59,59);});
-    if(prevData.length){const prevDedup=mtDedupe(prevData);prevTotM=prevDedup.unique.length;const prevHD=mtWD(prevStart,prevEnd);const prevCap=prevHD*mtCD();prevRendM=prevCap>0?prevTotM/prevCap:0;const prevTs=prevData.map(r=>mtDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);prevTpM=prevTs.length?prevTs.reduce((a,b)=>a+b,0)/prevTs.length:null;const prevDM={};prevData.forEach(r=>{if(r._fin){const k2=mtYMD(r._fin);if(aliEsFinde(k2))return;prevDM[k2]=(prevDM[k2]||0)+1;}});const prevDCount=Object.keys(prevDM).length;const prevCumplCount=Object.values(prevDM).filter(v=>v>=capD).length;prevDiasM=prevDCount>0?prevCumplCount/prevDCount*100:null;}
+    if(prevData.length){const prevDedup=mtDedupe(prevData);prevTotM=prevDedup.unique.length;const prevHD=mtWD(prevStart,prevEnd);const prevCap=prevHD*mtCD();prevRendM=prevCap>0?prevTotM/prevCap:0;const prevTs=prevData.map(r=>mtDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);prevTpM=prevTs.length?prevTs.reduce((a,b)=>a+b,0)/prevTs.length:null;const prevDM={};prevData.forEach(r=>{if(r._fin){const k2=mtYMD(r._fin);if(aliEsFinde(k2)||diaFeriado(k2))return;prevDM[k2]=(prevDM[k2]||0)+1;}});const prevDCount=Object.keys(prevDM).length;const prevCumplCount=Object.entries(prevDM).filter(([k3,v])=>v>=mtMetaDia(k3)).length;prevDiasM=prevDCount>0?prevCumplCount/prevDCount*100:null;}
   }}
   [['total',tot,prevTotM],['rend',rend,prevRendM]].forEach(([k,cur,prev])=>{const tr=momTrend(cur,prev);const el=document.getElementById('sp-mt-'+k+'-t');if(el){el.textContent=tr.txt;el.className=tr.cls;}});
   {const diffEl=document.getElementById('sp-mt-total-diff');if(diffEl){if(prevTotM!==null&&prevTotM!==undefined){const d=tot-prevTotM;const sign=d>=0?'+':'';diffEl.textContent=`· ${sign}${d} u`;diffEl.style.color=d>=0?'var(--green)':'var(--red)';}else{diffEl.textContent='';}}}
-  const runCumpl=mtHab.map((d,i)=>{const sl=mtHab.slice(0,i+1);return Math.round(sl.filter(x=>x.total>=capD).length/sl.length*100);});
+  const runCumpl=mtHab.map((d,i)=>{const sl=mtHab.slice(0,i+1);return Math.round(sl.filter(x=>x.total>=mtMetaDia(x.dia)).length/sl.length*100);});
   setSpark('sp-mt-dias',runCumpl,'#3b82f6');const trD=momTrendAbsPp(cumplimientoPct,prevDiasM);const elD=document.getElementById('sp-mt-dias-t');if(elD){elD.textContent=trD.txt;elD.className=trD.cls;}
   const dTpMap={};mtFiltered.forEach(r=>{if(!r._fin)return;const k=mtYMD(r._fin);const t=mtDB(r._arri,r._fin);if(t!==null&&t>=0){if(!dTpMap[k])dTpMap[k]=[];dTpMap[k].push(t);}});
   const dTpVals=mtDaySum.map(d=>{const a=dTpMap[d.dia];return a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}).filter(v=>v!==null);
   if(dTpVals.length>=2)setSpark('sp-mt-tiempo',dTpVals,'#f59e0b');
   const tiempoTr=tp!==null?momTrend(tp,prevTpM):{txt:'Sin datos',cls:'trend-nt'};const elT=document.getElementById('sp-mt-tiempo-t');if(elT){elT.textContent=tiempoTr.txt;elT.className=tiempoTr.cls;}
   ST('mt-k-total',tot.toLocaleString('es-AR'));
-  ST('mt-k-total-s',reingresos>0?`${hd} días hábiles · ${reingresos} reingreso${reingresos!==1?'s':''} excluido${reingresos!==1?'s':''}`:`${hd} días hábiles · ${mtDaySum.length} con actividad`);
+  ST('mt-k-total-s',reingresos>0?`${fmtDias(hd)} días hábiles · ${reingresos} reingreso${reingresos!==1?'s':''} excluido${reingresos!==1?'s':''}`:`${fmtDias(hd)} días hábiles · ${mtDaySum.length} con actividad`);
   ST('mt-k-rend',(rend*100).toFixed(1)+'%');document.getElementById('mt-k-rend-m').innerHTML=mtKM(rend,.85,'>=',v=>(v*100).toFixed(0)+'%');
   const rf=document.getElementById('mt-rend-fill');rf.style.width=Math.min(rend*100,100)+'%';rf.style.background=rend>=.85?'var(--green)':rend>=.65?'var(--orange)':'var(--red)';
   ST('mt-k-tiempo',tp!==null?tp.toFixed(1):'—');document.getElementById('mt-k-tiempo-m').innerHTML=tp!==null?mtKM(tp,3,'<=',v=>v.toFixed(0)+' d'):'<span class="kbadge">sin datos</span>';
@@ -5573,7 +5585,7 @@ function mtUpdateCharts(){
     ST('mt-cs-maxd',tots[tots.indexOf(Math.max(...tots))]||'—');ST('mt-cs-maxd-d',mtDaySumChart[tots.indexOf(Math.max(...tots))]?mtDaySumChart[tots.indexOf(Math.max(...tots))].dia.split('-').slice(1).reverse().join('/'):'');
     ST('mt-cs-mind',tots[tots.indexOf(Math.min(...tots))]||'—');ST('mt-cs-mind-d',mtDaySumChart[tots.indexOf(Math.min(...tots))]?mtDaySumChart[tots.indexOf(Math.min(...tots))].dia.split('-').slice(1).reverse().join('/'):'');
     const isFilteredDia=mtChartFilter.key==='dia';
-    const dBgColors=mtDaySumChart.map((d,i)=>{const baseColor=tots[i]>=capD?[34,197,94]:tots[i]>=capD*.75?[245,158,11]:[239,68,68];const alpha=isFilteredDia?(mtChartFilter.val===d.dia?.9:.2):.75;return`rgba(${baseColor.join(',')},${alpha})`;});
+    const dBgColors=mtDaySumChart.map((d,i)=>{const mD=mtMetaDia(d.dia)||capD;const baseColor=tots[i]>=mD?[34,197,94]:tots[i]>=mD*.75?[245,158,11]:[239,68,68];const alpha=isFilteredDia?(mtChartFilter.val===d.dia?.9:.2):.75;return`rgba(${baseColor.join(',')},${alpha})`;});
     AC['mt-c-daily-bars']=new Chart(db,{type:'bar',data:{labels:chartLabels,datasets:[{data:tots,backgroundColor:dBgColors,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},animation:{onComplete({chart:ch}){const{ctx:cx}=ch,{lbl:lc}=gc();cx.save();ch.data.datasets.forEach((ds,di)=>{ch.getDatasetMeta(di).data.forEach((bar,i)=>{const v=ds.data[i];if(!v)return;cx.fillStyle=lc;cx.font='600 11px Inter';cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(v,bar.x,bar.y-3);});});cx.restore();}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} alistadas`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:12,maxRotation:40,font:{size:10}}},y:{grid:{color:grid},ticks:{color:lbl}}},onClick(evt,els){if(!els.length)return;const d=mtDaySumChart[els[0].index];if(!d)return;const dia=d.dia;const diaDisp=dia.split('-').slice(1).reverse().join('/');if(mtChartFilter.key==='dia'&&mtChartFilter.val===dia)mtClearChartFilter();else mtSetChartFilter('dia',dia,diaDisp);},onHover(evt,els){evt.native.target.style.cursor=els.length?'pointer':'default';}}});
   }
   mtUpdateSB();
@@ -6096,11 +6108,11 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const day = by[ymd] || 0;
       const md = Object.keys(by).filter(k => k.startsWith(mes) && k <= ymd), tot = md.reduce((s, k) => s + by[k], 0), avg = md.length ? tot / md.length : 0;
       const pm = Object.keys(by).filter(k => k.startsWith(prevM)).reduce((s, k) => s + by[k], 0);
-      // Cumplimiento: mismo criterio que el módulo Alistaje (capacidad diaria = aliCD(); días hábiles del mes con aliWD, sin descontar feriados)
+      // Cumplimiento: mismo criterio que el módulo Alistaje (meta del día = aliMetaDia; días hábiles del mes con aliWD: feriados no cuentan, 24 y 31/12 medio día)
       const cd = (typeof aliCD === 'function') ? aliCD() : 0, gp = (typeof aliGP === 'function') ? aliGP() : null;
       const hd = (typeof aliWD === 'function') ? aliWD(parseYmd(mes + '-01'), parseYmd(ymd)) : 0, capMes = cd * hd;
       out.ali = { by, day, tot, avg, pm, nDias: md.length, serie: days.map(k => by[k] || 0),
-        cd, ops: gp && gp.ops, capOp: gp && gp.cap, hd, capMes, cumplDia: cd ? day / cd : null, cumplMes: capMes ? tot / capMes : null };
+        cd, cdDia: (typeof aliMetaDia === 'function') ? aliMetaDia(ymd) : cd, ops: gp && gp.ops, capOp: gp && gp.cap, hd, capMes, cumplDia: ((typeof aliMetaDia === 'function') ? aliMetaDia(ymd) : cd) ? day / ((typeof aliMetaDia === 'function') ? aliMetaDia(ymd) : cd) : null, cumplMes: capMes ? tot / capMes : null };
       if (md.length >= 5 && day < avg * 0.75) alerts.push(['#f59e0b', `Alistaje del día (${day}) un ${Math.round((1 - day / avg) * 100)}% por debajo del promedio del mes (${avg.toFixed(1)}).`]);
     }
 
@@ -6296,7 +6308,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const A = D.ali;
       // Cumplimiento = unidades ÷ capacidad vigente (dotación × capacidad por operario, carga manual del módulo). Sin capacidad cargada, sólo unidades.
       const bar = (lbl, v, a, b) => `<div class="ex-mrow"><span>${lbl}</span><div class="ex-bar" role="img" aria-label="${lbl}: ${pct(v)} (${fmt(a)} de ${fmt(b)})"><i style="width:${Math.min(100, Math.round(v * 100))}%"></i></div><b>${pct(v)}</b><small>${fmt(a)}/${fmt(b)}</small></div>`;
-      const note = A.cd ? `<div class="ex-meter"><div class="ex-mt">Cumplimiento de capacidad</div>${bar('Día', A.cumplDia, A.day, A.cd)}${bar('Mes', A.cumplMes, A.tot, A.capMes)}</div>Dotación vigente ${A.ops} op × ${A.capOp} · ${A.hd} día${A.hd === 1 ? '' : 's'} hábil${A.hd === 1 ? '' : 'es'} del mes, sin descontar feriados (igual que el módulo).` : '';
+      const note = A.cd ? `<div class="ex-meter"><div class="ex-mt">Cumplimiento de capacidad</div>${A.cdDia ? bar('Día', A.cumplDia, A.day, A.cdDia) : ''}${bar('Mes', A.cumplMes, A.tot, A.capMes)}</div>Dotación vigente ${A.ops} op × ${A.capOp} · ${fmtDias(A.hd)} día${A.hd === 1 ? '' : 's'} hábil${A.hd === 1 ? '' : 'es'} del mes, sin contar feriados y con el 24 y 31/12 como media jornada (igual que el módulo).` : '';
       cards.push(card('#22c55e', '🚗', 'Alistaje', fmt(A.day), 'autos alistados en el día', chip(A.day, A.avg), spark(A.serie),
         [[fmt(A.tot), 'en el mes'], [A.avg.toFixed(1), 'prom/día'], [fmt(A.pm), 'mes anterior']], 'ali', note));
     } else cards.push(card('#22c55e', '🚗', 'Alistaje', '—', 'sin datos cargados', '', '', [], 'ali'));
@@ -7610,6 +7622,135 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
   function schedule(){if(q||fxBusy)return;q=true;requestAnimationFrame(function(){q=false;enhance();});}
   new MutationObserver(function(m){fxAdded(m);schedule();}).observe(document.body,{childList:true,subtree:true});
   enhance();
+})();
+
+</script>
+<script>
+/* ══ Calendario propio para todos los campos de fecha ══
+   Reemplaza el selector nativo del navegador (que no permite marcar días) por uno que
+   muestra los feriados nacionales (la empresa no trabaja) y las medias jornadas (24 y 31/12).
+   Solo feriados nacionales: no incluye días no laborables ni puentes turísticos.
+   Para agregar un año nuevo, sumar sus fechas en FERIADOS_NAC. */
+(function(){
+  var FERIADOS_NAC={
+    '2025-01-01':'Año Nuevo','2025-03-03':'Carnaval','2025-03-04':'Carnaval','2025-03-24':'Día de la Memoria',
+    '2025-04-02':'Malvinas','2025-04-18':'Viernes Santo','2025-05-01':'Día del Trabajador','2025-05-25':'Revolución de Mayo',
+    '2025-06-16':'Paso a la Inmortalidad de Güemes','2025-06-20':'Día de la Bandera','2025-07-09':'Día de la Independencia',
+    '2025-08-17':'Paso a la Inmortalidad de San Martín','2025-10-12':'Diversidad Cultural','2025-11-24':'Soberanía Nacional',
+    '2025-12-08':'Inmaculada Concepción','2025-12-25':'Navidad',
+    '2026-01-01':'Año Nuevo','2026-02-16':'Carnaval','2026-02-17':'Carnaval','2026-03-24':'Día de la Memoria',
+    '2026-04-02':'Malvinas','2026-04-03':'Viernes Santo','2026-05-01':'Día del Trabajador','2026-05-25':'Revolución de Mayo',
+    '2026-06-15':'Paso a la Inmortalidad de Güemes','2026-06-20':'Día de la Bandera','2026-07-09':'Día de la Independencia',
+    '2026-08-17':'Paso a la Inmortalidad de San Martín','2026-10-12':'Diversidad Cultural','2026-11-23':'Soberanía Nacional',
+    '2026-12-08':'Inmaculada Concepción','2026-12-25':'Navidad',
+    '2027-01-01':'Año Nuevo','2027-02-08':'Carnaval','2027-02-09':'Carnaval','2027-03-24':'Día de la Memoria',
+    '2027-03-26':'Viernes Santo','2027-04-02':'Malvinas','2027-05-01':'Día del Trabajador','2027-05-25':'Revolución de Mayo',
+    '2027-06-20':'Día de la Bandera','2027-06-21':'Paso a la Inmortalidad de Güemes','2027-07-09':'Día de la Independencia',
+    '2027-08-16':'Paso a la Inmortalidad de San Martín','2027-10-11':'Diversidad Cultural','2027-11-20':'Soberanía Nacional',
+    '2027-12-08':'Inmaculada Concepción','2027-12-25':'Navidad'
+  };
+  function mediaJornada(ymd){var md=ymd.slice(5);return md==='12-24'||md==='12-31';}
+  window.FERIADOS_NAC=FERIADOS_NAC;
+  window.esFeriado=function(ymd){return !!FERIADOS_NAC[ymd];};
+  window.esMediaJornada=function(ymd){return !FERIADOS_NAC[ymd]&&mediaJornada(ymd);};
+
+  var MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var pad=function(n){return(n<10?'0':'')+n;};
+  var ymdOf=function(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);};
+  var hoyYmd=function(){var t=new Date();return ymdOf(t.getFullYear(),t.getMonth(),t.getDate());};
+
+  var st=document.createElement('style');
+  st.textContent=
+    'input[type=date]::-webkit-calendar-picker-indicator{display:none}'+
+    'input[type=date]{cursor:pointer}'+
+    '.calp{position:absolute;z-index:5000;width:264px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-md,0 8px 24px rgba(16,24,40,.12));padding:10px;font:12px Inter,system-ui,sans-serif;user-select:none}'+
+    '.calp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}'+
+    '.calp-h b{font-size:13px}'+
+    '.calp-nav{background:none;border:0;color:var(--text);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1}'+
+    '.calp-nav:hover{background:var(--surface2)}'+
+    '.calp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}'+
+    '.calp-w{font-size:10px;font-weight:600;color:var(--text-dim);padding:3px 0}'+
+    '.calp-d{position:relative;height:31px;border:0;border-radius:8px;background:none;color:var(--text);cursor:pointer;font:inherit;font-variant-numeric:tabular-nums}'+
+    '.calp-d:hover{background:var(--surface2)}'+
+    '.calp-d.fs{color:var(--text-dim)}'+
+    '.calp-d.fer{background:rgba(239,68,68,.13);color:var(--red-t,#b91c1c);font-weight:700}'+
+    '.calp-d.mj{background:rgba(245,158,11,.16);color:var(--orange-t,#b45309);font-weight:700}'+
+    '.calp-d.mj::after{content:"½";position:absolute;top:1px;right:3px;font-size:8px}'+
+    '.calp-d.hoy{box-shadow:inset 0 0 0 1.5px var(--accent)}'+
+    '.calp-d.sel{background:var(--accent);color:#fff}'+
+    '.calp-d:disabled{opacity:.3;cursor:default;background:none}'+
+    '.calp-ley{display:flex;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--text-mid);font-size:11px;flex-wrap:wrap}'+
+    '.calp-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}'+
+    '.calp-nota{margin-top:6px;min-height:15px;font-size:11px;color:var(--text-mid)}'+
+    '.calp-pie{display:flex;justify-content:space-between;margin-top:6px}'+
+    '.calp-pie button{background:none;border:0;color:var(--accent);cursor:pointer;font:600 11px Inter,sans-serif;padding:4px 6px;border-radius:6px}'+
+    '.calp-pie button:hover{background:var(--surface2)}'+
+    'body.dark .calp-d.fer{background:rgba(239,68,68,.22);color:#fca5a5}'+
+    'body.dark .calp-d.mj{background:rgba(245,158,11,.22);color:#fcd34d}'+
+    'body.dark .calp-d.sel{color:#fff}';
+  document.head.appendChild(st);
+
+  var pop=null,inp=null,vy=0,vm=0;
+  function cerrar(){if(pop){pop.remove();pop=null;inp=null;}}
+  function elegir(ymd){
+    if(!inp)return;var el=inp;
+    el.value=ymd;
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+    cerrar();el.focus();
+  }
+  function pintar(){
+    var sel=inp.value,hoy=hoyYmd(),min=inp.min||'',max=inp.max||'';
+    var first=new Date(vy,vm,1),off=(first.getDay()+6)%7,dias=new Date(vy,vm+1,0).getDate();
+    var h='<div class="calp-h"><button type="button" class="calp-nav" data-nav="-1" aria-label="Mes anterior">‹</button><b>'+MES[vm]+' '+vy+'</b><button type="button" class="calp-nav" data-nav="1" aria-label="Mes siguiente">›</button></div><div class="calp-g">';
+    ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].forEach(function(w){h+='<div class="calp-w">'+w+'</div>';});
+    for(var i=0;i<off;i++)h+='<div></div>';
+    for(var d=1;d<=dias;d++){
+      var k=ymdOf(vy,vm,d),w=new Date(vy,vm,d).getDay(),c='calp-d',tip='';
+      if(FERIADOS_NAC[k]){c+=' fer';tip='Feriado: '+FERIADOS_NAC[k]+' (no se trabaja)';}
+      else if(mediaJornada(k)){c+=' mj';tip='Media jornada';}
+      else if(w===0||w===6)c+=' fs';
+      if(k===hoy)c+=' hoy';if(k===sel)c+=' sel';
+      var dis=(min&&k<min)||(max&&k>max);
+      h+='<button type="button" class="'+c+'" data-d="'+k+'"'+(tip?' title="'+tip+'" data-tip="'+tip+'"':'')+(dis?' disabled':'')+'>'+d+'</button>';
+    }
+    h+='</div><div class="calp-nota"></div><div class="calp-ley"><span><i style="background:rgba(239,68,68,.35)"></i>Feriado (no se trabaja)</span><span><i style="background:rgba(245,158,11,.45)"></i>Media jornada</span></div>'+
+      '<div class="calp-pie"><button type="button" data-act="borrar">Borrar</button><button type="button" data-act="hoy">Hoy</button></div>';
+    pop.innerHTML=h;
+    var n=pop.querySelector('.calp-nota'),fer=[];
+    pop.querySelectorAll('[data-tip]').forEach(function(b){fer.push(b.textContent+': '+b.getAttribute('data-tip').replace('Feriado: ','').replace(' (no se trabaja)',''));});
+    n.textContent=fer.join(' · ');
+  }
+  function abrir(el){
+    cerrar();inp=el;
+    var base=el.value&&/^\d{4}-\d{2}-\d{2}$/.test(el.value)?el.value:hoyYmd();
+    vy=+base.slice(0,4);vm=+base.slice(5,7)-1;
+    pop=document.createElement('div');pop.className='calp';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Elegir fecha');
+    if(document.body.classList.contains('dark'))pop.classList.add('dark');
+    document.body.appendChild(pop);pintar();
+    var r=el.getBoundingClientRect(),w=pop.offsetWidth,hh=pop.offsetHeight;
+    var left=Math.min(r.left,window.innerWidth-w-8),top=r.bottom+4;
+    if(top+hh>window.innerHeight&&r.top-hh-4>0)top=r.top-hh-4;
+    pop.style.left=Math.max(8,left)+window.scrollX+'px';pop.style.top=top+window.scrollY+'px';
+    pop.addEventListener('mousedown',function(e){e.preventDefault();});
+    pop.addEventListener('click',function(e){
+      var b=e.target.closest('button');if(!b||b.disabled)return;
+      if(b.dataset.nav){vm+=+b.dataset.nav;if(vm<0){vm=11;vy--;}if(vm>11){vm=0;vy++;}pintar();}
+      else if(b.dataset.d)elegir(b.dataset.d);
+      else if(b.dataset.act==='hoy')elegir(hoyYmd());
+      else if(b.dataset.act==='borrar')elegir('');
+    });
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t&&t.matches&&t.matches('input[type=date]')&&!t.disabled&&!t.readOnly){e.preventDefault();if(inp===t)cerrar();else abrir(t);return;}
+    if(pop&&!pop.contains(t))cerrar();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(pop&&e.key==='Escape'){var el=inp;cerrar();if(el)el.focus();}
+    else if(!pop&&e.key==='ArrowDown'&&e.altKey&&e.target.matches&&e.target.matches('input[type=date]')){e.preventDefault();abrir(e.target);}
+  });
+  window.addEventListener('resize',cerrar);
 })();
 
 </script>
