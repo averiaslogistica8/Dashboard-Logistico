@@ -1130,7 +1130,7 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
       <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--sb-txt);margin-bottom:8px">Parámetros</div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
         <span style="font-size:12px;color:var(--sb-txt)">Operarios</span>
-        <input type="number" id="ali-ops" value="4" min="0.5" max="20" step="0.5" onchange="aliRecalc()" style="width:50px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;padding:3px 6px;border-radius:6px;font-size:12px;font-family:'Inter',sans-serif;text-align:center;outline:none;">
+        <input type="number" id="ali-ops" value="4" min="0.5" max="20" step="0.5" onchange="aliOpsCambio(this.value)" title="Operarios del mes elegido" style="width:50px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;padding:3px 6px;border-radius:6px;font-size:12px;font-family:'Inter',sans-serif;text-align:center;outline:none;">
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
         <span style="font-size:12px;color:var(--sb-txt)">Autos/op/día</span>
@@ -1448,6 +1448,12 @@ tr.ag-unew:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--surface2
                 <div class="cstat"><div class="cstat-lbl">Diferencia</div><div class="cstat-val" id="ali-cum-diff">—</div></div>
                 <div class="cstat"><div class="cstat-lbl">Período anterior comparado</div><div class="cstat-val" style="font-size:12px" id="ali-cum-periodo">—</div></div>
               </div>
+            </div>
+
+            <div class="cc" style="margin-bottom:14px">
+              <div class="ctitle">Objetivo mensual <span>todo el equipo · se cumple desde el 90% de la meta</span></div>
+              <div class="twrap"><table><thead><tr><th>Mes</th><th>Operarios</th><th>Días hábiles</th><th>Meta</th><th>Mínimo 90%</th><th>Real</th><th>Cumplimiento</th><th>Prom. diario</th></tr></thead><tbody id="ali-obj-body"></tbody></table></div>
+              <div class="pagination"><button class="pbtn" id="ali-obj-mas" onclick="aliObjTodo=!aliObjTodo;aliObjTabla()"></button></div>
             </div>
 
             <!-- Patentados / facturados del stock sin alistaje -->
@@ -2795,8 +2801,34 @@ function aliClearChartFilter(){
   if(chip)chip.style.display='none';
   aliApply();
 }
-function aliGP(){return{ops:parseFloat(document.getElementById('ali-ops').value)||4,cap:parseInt(document.getElementById('ali-cap').value)||8};}
-function aliCD(){const p=aliGP();return p.ops*p.cap;}
+function aliGP(){return{cap:parseInt(document.getElementById('ali-cap').value)||8};}
+// Objetivo mensual (Excel "Objetivos diarios de alistaje"): operarios, días hábiles y alistajes informados. Meta = días × operarios × autos/op/día.
+// Un mes que no está usa los operarios del último cargado y los días hábiles del calendario. El real sale del reporte; el del Excel solo si no hay datos.
+const ALI_OBJ={
+  '2024-04':[2,20,327],'2024-05':[2,22,454],'2024-06':[3,17,470],'2024-07':[3,22,613],'2024-08':[3,22,746],'2024-09':[3,21,497],'2024-10':[3,22,584],'2024-11':[4,20,631],'2024-12':[4,21,641],
+  '2025-01':[4,22,641],'2025-02':[4,20,591],'2025-03':[4,18,524],'2025-04':[4,20,618],'2025-05':[4.5,21,920],'2025-06':[5,19,737],'2025-07':[5,22,854],'2025-08':[5,21,839],'2025-09':[4,22,733],'2025-10':[4,22,687],'2025-11':[4,19,560],'2025-12':[4,20,617],
+  '2026-01':[4,21,465],'2026-02':[4,18,350],'2026-03':[4,22,561],'2026-04':[4,20,474],'2026-05':[3,19,459],'2026-06':[3,21,480],'2026-07':[3,22,478],'2026-08':[3,20,527],'2026-09':[4,22,662],'2026-10':[3,21,474],'2026-11':[3,18,399],'2026-12':[3,20,0],
+  '2027-01':[4,20,0]
+};
+const aliOpsMano={}; // operarios cambiados a mano en Parámetros (solo mientras la página está abierta)
+function aliOps(ym){
+  const k=[...new Set(Object.keys(ALI_OBJ).concat(Object.keys(aliOpsMano)))].sort(),e=k.filter(x=>x<=ym).pop()||k[0];
+  return aliOpsMano[e]||ALI_OBJ[e][0];
+}
+function aliYmSel(){return(document.getElementById('ali-dto').value||aliYMD(new Date())).slice(0,7);} // mes que muestran los Parámetros
+function aliCD(ym){return aliOps(ym||aliYmSel())*aliGP().cap;}
+// Días hábiles y meta entre dos fechas, mes por mes. Mes del Excel completo: sus días; en curso: los transcurridos, sin pasarse de los suyos.
+function aliMetaRango(from,to){
+  if(!from||!to)return{dias:22,meta:22*aliCD()};
+  let dias=0,meta=0;
+  for(let a=new Date(from.getFullYear(),from.getMonth(),from.getDate());a<=to;){
+    const fin=new Date(a.getFullYear(),a.getMonth()+1,0),b=to<fin?to:fin,ym=aliYM(a),o=ALI_OBJ[ym];let n=0;
+    for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=aliYMD(d);if(!aliEsFinde(k))n+=o?(diaFeriado(k)?0:1):diaPeso(k);}
+    if(o)n=a.getDate()===1&&b.getDate()===fin.getDate()?o[1]:Math.min(n,o[1]);
+    dias+=n;meta+=n*aliCD(ym);a=new Date(fin.getFullYear(),fin.getMonth(),fin.getDate()+1);
+  }
+  return dias?{dias,meta}:{dias:22,meta:22*aliCD()};
+}
 // Meta de un día para el cumplimiento: sábado y domingo se trabaja media jornada, así que la meta es la mitad. ymd = 'AAAA-MM-DD'.
 function aliEsFinde(ymd){const[y,m,d]=String(ymd).split('-').map(Number);const w=new Date(y,m-1,d).getDay();return w===0||w===6;}
 // Feriados nacionales y medias jornadas (24 y 31/12): la lista vive en js/calendario.js
@@ -2806,8 +2838,9 @@ function diaMediaJornada(ymd){return typeof esMediaJornada==='function'&&esMedia
 function diaPeso(ymd){return diaFeriado(ymd)?0:diaMediaJornada(ymd)?.5:1;}
 function fmtDias(n){return Number(n).toLocaleString('es-AR',{maximumFractionDigits:1});}
 // Meta diaria de alistaje: feriado 0 · fin de semana o media jornada ½ · resto completa
-function aliMetaDia(ymd){if(diaFeriado(ymd))return 0;return(aliEsFinde(ymd)||diaMediaJornada(ymd))?aliCD()/2:aliCD();}
-function aliRecalc(){if(aliFiltered.length){aliUpdateKPIs();aliUpdateCharts();}}
+function aliMetaDia(ymd){if(diaFeriado(ymd))return 0;const c=aliCD(ymd.slice(0,7));return(aliEsFinde(ymd)||diaMediaJornada(ymd))?c/2:c;}
+function aliRecalc(){if(aliFiltered.length){aliBuildSum();aliUpdateKPIs();aliUpdateCharts();aliSort(aliSortKey,true);}}
+function aliOpsCambio(v){v=parseFloat(v);if(v>0){aliOpsMano[aliYmSel()]=v;aliRecalc();}}
 document.getElementById('ali-fi').addEventListener('change',function(e){
   const f=e.target.files[0];if(!f)return;ST('fn-ali',f.name);document.getElementById('fd-ali').classList.add('on');
   document.getElementById('hdr-update').textContent='Actualizado: ahora mismo';
@@ -2823,7 +2856,6 @@ function aliYMD(d){if(!d)return'';return`${d.getFullYear()}-${String(d.getMonth(
 function aliYM(d){if(!d)return'';return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}
 function aliFM(ym){if(!ym)return'';const[y,m]=ym.split('-');return`${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][+m-1]} ${y}`;}
 function aliDB(a,b){if(!a||!b)return null;return(b-a)/86400000;}
-function aliWD(from,to){if(!from||!to)return 22;let n=0,d=new Date(from);while(d<=to){if(d.getDay()!==0&&d.getDay()!==6)n+=diaPeso(aliYMD(d));d.setDate(d.getDate()+1);}return n||22;}
 // Período anterior "adaptativo": el bloque de días calendario inmediatamente anterior,
 // de igual longitud que el rango filtrado actualmente (ali-dfrom/ali-dto). Así, si el usuario
 // filtra un mes, la comparación es contra el mes anterior; si filtra 10 días, contra los 10 días previos.
@@ -2923,7 +2955,7 @@ document.addEventListener('click',e=>{const m=document.getElementById('mov-kpi-m
 function aliComputeSums(rows){
   const oM={};
   const from=aliPD(document.getElementById('ali-dfrom').value),to=aliPD(document.getElementById('ali-dto').value);
-  const hd=aliWD(from,to),p=aliGP();
+  const hd=aliMetaRango(from,to).dias,p=aliGP();
   rows.forEach(r=>{const op=r._op;if(!oM[op])oM[op]={operario:op,total:0,vw:0,ford:0,chev:0,audi:0,dias:new Set(),ts:[]};oM[op].total++;if(r._marca==='VOLKSWAGEN')oM[op].vw++;if(r._marca==='FORD')oM[op].ford++;if(r._marca==='CHEVROLET')oM[op].chev++;if(r._marca==='AUDI')oM[op].audi++;if(r._fin)oM[op].dias.add(aliYMD(r._fin));const t=aliDB(r._arri,r._fin);if(t!==null&&t>=0)oM[op].ts.push(t);});
   const opSum=Object.values(oM).map(o=>{const ci=hd*p.cap;return{...o,diasTrab:o.dias.size,capInd:ci,rend:ci>0?o.total/ci:0,tprom:o.ts.length?o.ts.reduce((a,b)=>a+b,0)/o.ts.length:null};});
   const dM={};rows.forEach(r=>{if(!r._fin)return;const k=aliYMD(r._fin);if(!dM[k])dM[k]={dia:k,vw:0,ford:0,chev:0,audi:0,total:0};dM[k].total++;if(r._marca==='VOLKSWAGEN')dM[k].vw++;if(r._marca==='FORD')dM[k].ford++;if(r._marca==='CHEVROLET')dM[k].chev++;if(r._marca==='AUDI')dM[k].audi++;});
@@ -2938,7 +2970,8 @@ function aliBuildSum(){
 function aliKM(val,meta,dir,fmt){const ok=dir==='>='?val>=meta:val<=meta;const w=dir==='>='?val>=meta*.75:val<=meta*1.5;const cls=ok?'bgrn':w?'born':'bred';const ic=ok?'✅':w?'⚠':'⛔';return`<span class="kbadge ${cls}">${ic} meta ${dir} ${fmt(meta)}</span>`;}
 function aliUpdateKPIs(){
   const from=aliPD(document.getElementById('ali-dfrom').value),to=aliPD(document.getElementById('ali-dto').value);
-  const hd=aliWD(from,to),cap=hd*aliCD(),tot=aliFiltered.length,capD=aliCD();
+  const{dias:hd,meta:cap}=aliMetaRango(from,to),tot=aliFiltered.length;
+  document.getElementById('ali-ops').value=aliOps(aliYmSel());aliObjTabla();
   const rend=cap>0?tot/cap:0;
   const ts=aliFiltered.map(r=>aliDB(r._arri,r._fin)).filter(t=>t!==null&&t>=0);
   const tp=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:null;
@@ -2948,7 +2981,7 @@ function aliUpdateKPIs(){
   const diasCumplieron=aliDiasMeta.filter(d=>d.total>=aliMetaDia(d.dia)).length;
   const cumplimientoPct=aliDiasMeta.length>0?(diasCumplieron/aliDiasMeta.length)*100:0;
   // Sparklines
-  const pcts=aliDaySum.map(d=>+(d.total/capD*100).toFixed(1));
+  const pcts=aliDaySum.map(d=>+(d.total/aliCD(d.dia.slice(0,7))*100).toFixed(1));
   const dlyTots=aliDaySum.map(d=>d.total);
   setSpark('sp-ali-total',dlyTots,'#3347ff');setSpark('sp-ali-rend',pcts,'#22c55e');
   // Comparación vs período anterior (adaptativo al filtro de fechas actual)
@@ -2957,7 +2990,7 @@ function aliUpdateKPIs(){
   const prevPeriod=aliGetPrevPeriod();
   if(prevPeriod&&prevPeriod.prevTotal>0){
     prevTotM=prevPeriod.prevTotal;
-    const prevHD=aliWD(prevPeriod.prevFrom,prevPeriod.prevTo);const prevCap=prevHD*aliCD();
+    const prevCap=aliMetaRango(prevPeriod.prevFrom,prevPeriod.prevTo).meta;
     prevRendM=prevCap>0?prevTotM/prevCap:0;
     prevTpM=prevPeriod.prevTs.length?prevPeriod.prevTs.reduce((a,b)=>a+b,0)/prevPeriod.prevTs.length:null;
     const prevDiasMeta=prevPeriod.prevDaysSorted.filter(k=>!diaFeriado(k));
@@ -3003,12 +3036,12 @@ function aliUpdateKPIs(){
   aliRenderOpHeatmap();
 }
 function aliUpdateCharts(){
-  const{grid,lbl}=gc(),capD=aliCD();
+  const{grid,lbl}=gc();
   // Chart rendering uses aliDaySumChart (without chart-click filter) so all bars/slices stay visible
   const chartLabels=aliDaySumChart.map(d=>{const[,m,dd]=d.dia.split('-');return`${dd}/${m}`;});
   DC('ali-c-rend-line');const re=document.getElementById('ali-c-rend-line');
   if(re){
-    const pcts=aliDaySum.map(d=>+(d.total/capD*100).toFixed(1)); // KPI stats from filtered
+    const pcts=aliDaySum.map(d=>+(d.total/aliCD(d.dia.slice(0,7))*100).toFixed(1)); // KPI stats from filtered
     const avgR=pcts.length?pcts.reduce((a,b)=>a+b,0)/pcts.length:0;
     const maxRI=pcts.indexOf(Math.max(...pcts)),minRI=pcts.indexOf(Math.min(...pcts));
     ST('ali-cs-avgr',avgR.toFixed(1)+'%');
@@ -3016,7 +3049,7 @@ function aliUpdateCharts(){
     ST('ali-cs-worst',pcts[minRI]!==undefined?pcts[minRI].toFixed(1)+'%':'—');ST('ali-cs-worst-d',aliDaySum[minRI]?aliDaySum[minRI].dia.split('-').slice(1).reverse().join('/'):'');
     const dc=pcts.filter(p=>p>=100).length;ST('ali-cs-dcap',dc);ST('ali-cs-dcap-s',aliDaySum.length>0?(dc/aliDaySum.length*100).toFixed(0)+'% del período':'');
     AC['ali-c-rend-line']=new Chart(re,{type:'line',data:{labels:chartLabels,datasets:[
-      {label:'Rendimiento (%)',data:aliDaySumChart.map(d=>+(d.total/capD*100).toFixed(1)),borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.06)',fill:true,tension:0.35,pointRadius:2,pointHoverRadius:5,borderWidth:2},
+      {label:'Rendimiento (%)',data:aliDaySumChart.map(d=>+(d.total/aliCD(d.dia.slice(0,7))*100).toFixed(1)),borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.06)',fill:true,tension:0.35,pointRadius:2,pointHoverRadius:5,borderWidth:2},
       {label:'Capacidad (100%)',data:chartLabels.map(()=>100),borderColor:'rgba(100,116,139,0.4)',borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false}
     ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:lbl,font:{size:10},boxWidth:10,padding:8}},tooltip:{mode:'index',intersect:false}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:12,maxRotation:40,font:{size:10}}},y:{grid:{color:grid},ticks:{color:lbl,callback:v=>v+'%'}}}}});
     ST('ali-periodo-lbl',aliFM(document.getElementById('ali-dfrom').value.slice(0,7)||''));
@@ -3036,6 +3069,18 @@ function aliUpdateCharts(){
   }
   aliUpdateCumChart();
   aliUpdateSB();
+}
+// Tabla mes a mes contra el objetivo. Siempre es el total del equipo: no depende de los filtros de arriba.
+let aliObjTodo=false;
+function aliObjTabla(){
+  const tb=document.getElementById('ali-obj-body');if(!tb)return;
+  const real={};let ult=null;aliAll.forEach(r=>{if(!r._fin)return;const k=aliYM(r._fin);real[k]=(real[k]||0)+1;if(!ult||r._fin>ult)ult=r._fin;});
+  const uy=aliYM(ult),yms=[...new Set(Object.keys(ALI_OBJ).concat(Object.keys(real)))].filter(k=>real[k]||ALI_OBJ[k][2]).sort().reverse();
+  tb.innerHTML=(aliObjTodo?yms:yms.slice(0,12)).map(k=>{
+    const[y,m]=k.split('-').map(Number),fin=new Date(y,m,0),curso=k===uy&&aliYMD(ult)<aliYMD(fin);
+    const M=aliMetaRango(new Date(y,m-1,1),curso?ult:fin),n=real[k]||ALI_OBJ[k][2],p=M.meta?n/M.meta:0,ok=Math.round(p*100)>=90;
+    return`<tr><td><strong>${aliFM(k)}</strong>${curso?` <span style="color:var(--text-dim)">al ${aliSaDmy(ult).slice(0,5)}</span>`:''}</td><td>${aliOps(k).toLocaleString('es-AR')}</td><td>${fmtDias(M.dias)}</td><td>${fmtDias(M.meta)}</td><td>${Math.round(M.meta*.9)}</td><td><strong>${n}</strong></td><td><span class="kbadge ${ok?'bgrn':'bred'}">${ok?'✅':'⛔'} ${Math.round(p*100)}%</span></td><td>${(n/M.dias).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})}</td></tr>`;}).join('');
+  const b=document.getElementById('ali-obj-mas');b.style.display=yms.length>12?'':'none';b.textContent=aliObjTodo?'Ver últimos 12 meses':'Ver desde '+aliFM(yms[yms.length-1]);
 }
 function aliUpdateCumChart(){
   const{grid,lbl}=gc();
@@ -3065,9 +3110,15 @@ function aliUpdateCumChart(){
   ST('ali-cum-periodo',prev?`${fmtD(prev.prevFrom)} - ${fmtD(prev.prevTo)}`:'Sin datos previos');
   const lblEl2=document.getElementById('ali-cum-periodo-lbl');if(lblEl2)lblEl2.textContent=activeDaysCur?`· hoy = día ${activeDaysCur} con actividad`:'';
   if(!curCum.length&&!prevCum.length)return;
+  // Meta acumulada del mes (fin de semana y feriado no suman). Con filtro de marca, operario o color no se dibuja: la meta es de todo el equipo.
+  const ym=aliYmSel(),nClr=document.querySelectorAll('#ali-clr-checks input').length;
+  const conMeta=curDays.length&&curDays.every(d=>d.dia.startsWith(ym))&&document.getElementById('ali-dfrom').value===ym+'-01'&&!document.getElementById('ali-smarca').value&&!document.getElementById('ali-sop').value&&aliGetClrs().length===nClr;
+  const tope=ALI_OBJ[ym]?ALI_OBJ[ym][1]*aliCD(ym):Infinity;let mAc=0;
+  const metaCum=conMeta?curDays.map(d=>{if(!aliEsFinde(d.dia))mAc+=(ALI_OBJ[ym]?(diaFeriado(d.dia)?0:1):diaPeso(d.dia))*aliCD(ym);return Math.min(mAc,tope);}):null;
   AC['ali-c-cum-line']=new Chart(canvas,{type:'line',data:{labels,datasets:[
     {label:'Período actual',data:curData,borderColor:'#3347ff',backgroundColor:'rgba(51,71,255,0.08)',fill:true,tension:0.3,pointRadius:2,pointHoverRadius:5,borderWidth:2.5,spanGaps:false},
-    {label:'Período anterior',data:prevData,borderColor:'#94a3b8',backgroundColor:'transparent',borderDash:[6,4],fill:false,tension:0.3,pointRadius:2,pointHoverRadius:5,borderWidth:2,spanGaps:false}
+    {label:'Período anterior',data:prevData,borderColor:'#94a3b8',backgroundColor:'transparent',borderDash:[6,4],fill:false,tension:0.3,pointRadius:2,pointHoverRadius:5,borderWidth:2,spanGaps:false},
+    ...(metaCum?[{label:'Meta ('+aliCD(ym)+' por día)',data:metaCum,borderColor:'#f59e0b',backgroundColor:'transparent',borderDash:[2,3],fill:false,pointRadius:0,pointHoverRadius:4,borderWidth:2}]:[])
   ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,position:'bottom',labels:{color:lbl,font:{size:10},boxWidth:10,padding:8}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw!==null&&c.raw!==undefined?c.raw:'—'} u`}}},scales:{x:{grid:{color:grid},ticks:{color:lbl,maxTicksLimit:14,font:{size:10}}},y:{grid:{color:grid},ticks:{color:lbl}}}},
   plugins:[{id:'aliCurDayMarker',afterDraw(chart){if(!activeDaysCur)return;const idx=activeDaysCur-1;if(idx<0||idx>=labels.length)return;const xScale=chart.scales.x,yScale=chart.scales.y;const x=xScale.getPixelForValue(idx);const ctx=chart.ctx;ctx.save();ctx.beginPath();ctx.moveTo(x,yScale.top);ctx.lineTo(x,yScale.bottom);ctx.strokeStyle='rgba(51,71,255,0.35)';ctx.setLineDash([3,3]);ctx.lineWidth=1.5;ctx.stroke();ctx.restore();}}]});
 }
@@ -3108,9 +3159,9 @@ function aliUniTabla(pg){
 function aliUpdateSB(){
   const sel=document.getElementById('ali-sb-sel').value;
   const from=aliPD(document.getElementById('ali-dfrom').value),to=aliPD(document.getElementById('ali-dto').value);
-  const hd=aliWD(from,to),capD=aliCD();
+  const{dias:hd,meta:capR}=aliMetaRango(from,to);
   const op=sel?aliOpSum.find(o=>o.operario===sel):null;
-  const rd=op||{operario:'General',total:aliFiltered.length,vw:aliFiltered.filter(r=>r._marca==='VOLKSWAGEN').length,ford:aliFiltered.filter(r=>r._marca==='FORD').length,chev:aliFiltered.filter(r=>r._marca==='CHEVROLET').length,audi:aliFiltered.filter(r=>r._marca==='AUDI').length,diasTrab:aliDaySum.length,rend:aliFiltered.length/(hd*aliCD())||0,capInd:hd*capD,tprom:null};
+  const rd=op||{operario:'General',total:aliFiltered.length,vw:aliFiltered.filter(r=>r._marca==='VOLKSWAGEN').length,ford:aliFiltered.filter(r=>r._marca==='FORD').length,chev:aliFiltered.filter(r=>r._marca==='CHEVROLET').length,audi:aliFiltered.filter(r=>r._marca==='AUDI').length,diasTrab:aliDaySum.length,rend:aliFiltered.length/capR||0,capInd:capR,tprom:null};
   document.getElementById('ali-sb-av').textContent=sel?sel.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase():'👤';
   ST('ali-sb-name',sel?sel.split(' ').slice(0,2).join(' '):'General');
   const avgPD=rd.diasTrab>0?(rd.total/rd.diasTrab).toFixed(1):'—';
@@ -6165,9 +6216,9 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const ultDia = Object.keys(by).filter(k => k <= ymd).sort().pop() || ymd, day = by[ultDia] || 0;
       const md = Object.keys(by).filter(k => k.startsWith(mes) && k <= ymd), tot = md.reduce((s, k) => s + by[k], 0), avg = md.length ? tot / md.length : 0;
       const pm = Object.keys(by).filter(k => k.startsWith(prevM)).reduce((s, k) => s + by[k], 0);
-      // Cumplimiento: mismo criterio que el módulo Alistaje (meta del día = aliMetaDia; días hábiles del mes con aliWD: feriados no cuentan, 24 y 31/12 medio día)
-      const cd = (typeof aliCD === 'function') ? aliCD() : 0, gp = (typeof aliGP === 'function') ? aliGP() : null;
-      const hd = (typeof aliWD === 'function') ? aliWD(parseYmd(mes + '-01'), parseYmd(ymd)) : 0, capMes = cd * hd;
+      // Cumplimiento: mismo criterio que el módulo Alistaje (meta del día = aliMetaDia; mes contra el objetivo mensual, aliMetaRango)
+      const cd = aliCD(ymd.slice(0, 7)), gp = { ops: aliOps(ymd.slice(0, 7)), cap: aliGP().cap };
+      const { dias: hd, meta: capMes } = aliMetaRango(parseYmd(mes + '-01'), parseYmd(ymd));
       out.ali = { by, day, ultDia, tot, avg, pm, nDias: md.length, serie: lastWeekdays(ultDia, 14).map(k => by[k] || 0),
         cd, cdDia: (typeof aliMetaDia === 'function') ? aliMetaDia(ultDia) : cd, ops: gp && gp.ops, capOp: gp && gp.cap, hd, capMes, cumplDia: ((typeof aliMetaDia === 'function') ? aliMetaDia(ultDia) : cd) ? day / ((typeof aliMetaDia === 'function') ? aliMetaDia(ultDia) : cd) : null, cumplMes: capMes ? tot / capMes : null };
       if (md.length >= 5 && day < avg * 0.75) alerts.push(['#f59e0b', `Alistaje del ${dmy(ultDia).slice(0, 5)} (${day}) un ${Math.round((1 - day / avg) * 100)}% por debajo del promedio del mes (${avg.toFixed(1)}).`]);
@@ -6365,7 +6416,7 @@ document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementByI
       const A = D.ali;
       // Cumplimiento = unidades ÷ capacidad vigente (dotación × capacidad por operario, carga manual del módulo). Sin capacidad cargada, sólo unidades.
       const bar = (lbl, v, a, b) => `<div class="ex-mrow"><span>${lbl}</span><div class="ex-bar" role="img" aria-label="${lbl}: ${pct(v)} (${fmt(a)} de ${fmt(b)})"><i style="width:${Math.min(100, Math.round(v * 100))}%"></i></div><b>${pct(v)}</b><small>${fmt(a)}/${fmt(b)}</small></div>`;
-      const note = A.cd ? `<div class="ex-meter"><div class="ex-mt">Cumplimiento de capacidad</div>${A.cdDia ? bar('Día', A.cumplDia, A.day, A.cdDia) : ''}${bar('Mes', A.cumplMes, A.tot, A.capMes)}</div>Dotación vigente ${A.ops} op × ${A.capOp} · ${fmtDias(A.hd)} día${A.hd === 1 ? '' : 's'} hábil${A.hd === 1 ? '' : 'es'} del mes, sin contar feriados y con el 24 y 31/12 como media jornada (igual que el módulo).` : '';
+      const note = A.cd ? `<div class="ex-meter"><div class="ex-mt">Cumplimiento de capacidad</div>${A.cdDia ? bar('Día', A.cumplDia, A.day, A.cdDia) : ''}${bar('Mes', A.cumplMes, A.tot, A.capMes)}</div>Dotación vigente ${A.ops} op × ${A.capOp} · ${fmtDias(A.hd)} día${A.hd === 1 ? '' : 's'} hábil${A.hd === 1 ? '' : 'es'} del mes, sin contar feriados (igual que el módulo).` : '';
       cards.push(card('#22c55e', '🚗', 'Alistaje', A.day ? fmt(A.day) : '—', 'autos alistados el ' + dmy(A.ultDia).slice(0, 5) + (A.ultDia === ymd ? '' : ' · último día con alistajes'), A.avg ? chip(A.day, A.avg) : '', spark(A.serie),
         [[fmt(A.tot), 'en el mes'], [A.avg.toFixed(1), 'prom/día'], [fmt(A.pm), 'mes anterior']], 'ali', note));
     } else cards.push(card('#22c55e', '🚗', 'Alistaje', '—', 'sin datos cargados', '', '', [], 'ali'));
