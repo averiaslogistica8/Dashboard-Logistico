@@ -2860,6 +2860,14 @@ function aliMon(dateStr){
   dt.setDate(dt.getDate()-day+1);
   return aliYMD(dt);
 }
+// Una unidad se alista una sola vez: si el reporte la trae repetida (mismo chasis; sin chasis, mismo interno), queda el primer finalizado.
+function aliUnicos(rows){
+  const kc=Object.keys(rows[0]||{}).find(k=>k.toLowerCase()==='chasis'),m=new Map(),clave=r=>(kc&&r[kc]||r._id).toUpperCase();
+  rows.forEach(r=>{const k=clave(r),c=m.get(k);if(k&&(!c||(r._fin&&(!c._fin||r._fin<c._fin))))m.set(k,r);});
+  const out=rows.filter(r=>{const k=clave(r);return!k||m.get(k)===r;});
+  if(out.length<rows.length)console.log('[ALI] alistajes repetidos sin contar:',rows.length-out.length);
+  return out;
+}
 function aliProcess(raw){
   aliAll=raw.map(r=>{const n={};Object.keys(r).forEach(k=>n[k.trim()]=(r[k]||'').toString().trim());return n;});
   const keys=Object.keys(aliAll[0]||{});
@@ -2869,6 +2877,7 @@ function aliProcess(raw){
   setTimeout(()=>{try{if(typeof mvdAll!=='undefined'&&mvdAll.length)mvdRender();}catch(e){}},0);
   setTimeout(()=>{try{if(typeof stkAll!=='undefined'&&stkAll.length)stkRenderTable();aliRenderSinAlistar();}catch(e){}},0); // marca "Sin alistar" en Stock y lista en Alistaje
   aliAll.forEach(r=>{r._fin=aliPD(r[window._aC.fin]);r._arri=aliPD(r[window._aC.arri]);r._marca=(r[window._aC.marca]||'').toUpperCase();r._op=(r[window._aC.op]||'Sin operario').trim();r._clr=(r[window._aC.clr]||'').trim()||'Sin dato';r._entrega=aliPD(r[window._aC.entrega]);r._id=(window._aC.id?r[window._aC.id]||'':'').toString().trim();r._modelo=(window._aC.modelo?r[window._aC.modelo]||'':'').toString().trim();});
+  aliAll=aliUnicos(aliAll);
   const meses=[...new Set(aliAll.map(r=>r._fin?aliYM(r._fin):'').filter(Boolean))].sort();
   const marcas=[...new Set(aliAll.map(r=>r._marca).filter(Boolean))].sort();
   const ops=[...new Set(aliAll.map(r=>r._op).filter(Boolean))].sort();
@@ -3721,22 +3730,69 @@ function gsMergeMov(base, extra) {
   return out.concat([...add.values()]);
 }
 
+// ══ BASE CERRADA (base-cerrada.js, la genera herramientas\generar-base.ps1) ══
+// Historial que ya no cambia, para no bajarlo de Google en cada visita. Lo que trae la planilla siempre manda: de la base
+// solo se suman las filas que la planilla no tiene. Con el reporte completo cargado no agrega nada; si se sube uno que
+// arranca más tarde, completa lo anterior. Sin el archivo, el tablero lee todo de las planillas como antes.
+let _baseP = null;
+function baseCerrada() {
+  return _baseP || (_baseP = (async () => {
+    try {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'base-cerrada.js'; s.onload = ok; s.onerror = () => no(new Error('no se encontró base-cerrada.js')); document.head.appendChild(s); });
+      const B = window.BASE_CERRADA, out = { hasta: B.hasta };
+      for (const k of ['mov', 'ali', 'moto', 'avr']) {
+        const bin = Uint8Array.from(atob(B[k]), c => c.charCodeAt(0));
+        const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        out[k] = Papa.parse(txt, { header: true, delimiter: ',', skipEmptyLines: true }).data;
+        B[k] = null; // libera memoria
+      }
+      return out;
+    } catch (e) { console.warn('[base] se usa todo desde las planillas:', e); return null; }
+  })());
+}
+const BASE_CLAVE = {
+  ali:  r => [r['Nro Interno'], r['Fecha de Pedido']],
+  moto: r => [r['Nro Interno'], r['Chasis'], r['Fecha de Pedido']],
+  avr:  r => [r['Interno'], r['Chasis'], r['Fecha de Carga'], r['Desc. del Problema'], r['Zona del Vehiculo']]
+};
+const BASE_FECHA = { ali: 'Fecha Finalizado', moto: 'Fecha Finalizado', avr: 'Fecha Ultimo Estado' };
+// Suma a la planilla las filas de la base que le faltan. Si una clave se repite, completa solo la cantidad que falte.
+function baseSumar(key, rows, B) {
+  if (!B || !BASE_CLAVE[key]) return rows;
+  const kf = r => BASE_CLAVE[key](r).map(v => String(v == null ? '' : v).trim().toUpperCase()).join('|');
+  const hay = new Map(); rows.forEach(r => { const k = kf(r); hay.set(k, (hay.get(k) || 0) + 1); });
+  const cant = new Map(); B[key].forEach(r => { const k = kf(r); cant.set(k, (cant.get(k) || 0) + 1); });
+  const falta = B[key].filter(r => { const k = kf(r), f = cant.get(k) - (hay.get(k) || 0); if (f <= 0) return false; cant.set(k, cant.get(k) - 1); return true; });
+  // Aviso si entre el cierre de la base y el primer registro de la planilla quedan días sin datos (reporte sacado desde muy tarde)
+  let min = null; rows.forEach(r => { const d = avrPF(r[BASE_FECHA[key]]); if (d && (!min || d < min)) min = d; });
+  const fin = avrPF(B.hasta);
+  if (min && (min - fin) / 864e5 > 10 && window.uiToast) window.uiToast('Faltan datos de ' + ({ ali: 'Alistaje', moto: 'Alistaje motos', avr: 'Averías' })[key] + ': el reporte cargado empieza el ' + avrDM(min) + ' y la base llega al ' + avrDM(fin) + '. Subí uno que arranque el ' + avrDM(new Date(fin.getFullYear(), fin.getMonth(), fin.getDate() + 1)) + '.', true);
+  console.log('[base] ' + key + ': planilla ' + rows.length + ' · sumadas de la base ' + falta.length);
+  return rows.concat(falta);
+}
+
 async function loadSheet(key) {
   const url = GS_URLS[key];
   gsSetStatus(key, 'loading', 'Cargando...');
   try {
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    let text = await resp.text();
-    if (!text || text.trim().length < 10) throw new Error('Sin datos');
-    const delim = detectDelim(text);
-    text = gsDedupeHeader(text, delim);
-    const parsed = Papa.parse(text, {
-      header: true,
-      delimiter: delim,
-      skipEmptyLines: true,
-      transformHeader: h => h.trim()
-    });
+    const usaBase = key === 'mov' || !!BASE_CLAVE[key], pB = usaBase ? baseCerrada() : null; // se piden a la vez
+    let parsed;
+    if (key === 'mov' && await pB) parsed = { data: (await pB).mov.slice() }; // la hoja mensual completa ya está en la base
+    else {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      let text = await resp.text();
+      if (!text || text.trim().length < 10) throw new Error('Sin datos');
+      const delim = detectDelim(text);
+      text = gsDedupeHeader(text, delim);
+      parsed = Papa.parse(text, {
+        header: true,
+        delimiter: delim,
+        skipEmptyLines: true,
+        transformHeader: h => h.trim()
+      });
+      if (usaBase && parsed.data && parsed.data.length) parsed.data = baseSumar(key, parsed.data, await pB);
+    }
     if (!parsed.data || parsed.data.length === 0) throw new Error('Archivo vacío');
 
     if (key === 'avr') {
